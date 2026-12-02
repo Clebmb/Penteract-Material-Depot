@@ -2,7 +2,7 @@
 
 Where this project stands, for whoever picks it up next. Every claim below names the file or command that makes it true.
 
-**Last updated:** 2026-12-02, at the end of FX16 bullets 1–4 (repository, CI, clean-profile journey, provenance).
+**Last updated:** 2026-12-02, at the end of FX16 — the roadmap is complete, 16 of 16 tasks.
 
 ## Done
 
@@ -20,19 +20,24 @@ Where this project stands, for whoever picks it up next. Every claim below names
 | CI | `chain` job (offline) + weekly `refresh` job (polite catalogue refresh, verifier, drift gate) | `.github/workflows/ci.yml` |
 | Evidence | every task's numbers, commands and limits, in task order | `docs/EVIDENCE.md` |
 
-Roadmap arithmetic: **FX01–FX15 are done** (15 of 16 tasks; FX14 closed with one stated gap and FX07's publish bullet
-open), and **FX16 is in progress at 4 of 6 bullets** — see `ROADMAP.md` §FX16 for each bullet's evidence.
+Roadmap arithmetic: **FX01–FX16 are done — 16 of 16 tasks**, all six FX16 bullets included. See `ROADMAP.md` §FX16 for
+each bullet's evidence, and the closing pass below.
+
+Closing pass (2026-12-02): `tooling/chain.mjs` **4 of 4 steps in 53 s** (suite, drift, both packs, install of the archive
+step 3 wrote), the FX16 journey re-run (**1 passed, 1.5 min**: a material from each store, a sky, painted, saved, offline
+reload with `offlineAsks=0`), and one revoke (**2 passed, 2.5 min**: `FX15_MIDMERGE afterRevoke=ambient:24+poly:0`).
 
 ## Next
 
-1. **FX16 bullet 5 — docs truth pass.** Every README/panel claim names a task, file or command; `docs/EVIDENCE.md` reads
-   in task order; this file states done/next/blocked/pinned build. The pass already corrected the chain description (it
-   runs four steps and skips 3–4 with a reason outside an editor checkout), added the FX16 journey spec to `README.md`, and
-   cited the drift diagnostic (`tooling/catalogue-diff.mjs`).
-2. **FX16 bullet 6 — closing chain re-run.** From inside the editor: catalogue build, contract suite, both packs, install
-   into the real editor, one import per kind, one offline reload, one revoke — `node tooling/chain.mjs` plus the browser
-   specs, with the output pasted into `docs/EVIDENCE.md`.
-3. Then tick FX16 and update the task count at the top of `ROADMAP.md` (14 → 16).
+Nothing in the roadmap is waiting. Three named items are open, and each is somebody's decision rather than a missing
+implementation:
+
+1. **Publish the relay (FX07).** Needs a Cloudflare account and the two real host names; then the fixture names in
+   `provider.json` become the real ones and the browser suites can point at a public host.
+2. **Per-asset scale (F28).** A stated 0.4.0 gap: neither store publishes a physical size, so a per-asset `tileUnits`
+   would be invented. Revisit if a store starts publishing one.
+3. **F35.** `Import & paint` loses its paint when the editor's selection is gone by the time the import resolves. It
+   belongs to the panel work, not to a new task.
 
 ## Blocked, and honestly
 
@@ -46,6 +51,9 @@ open), and **FX16 is in progress at 4 of 6 bullets** — see `ROADMAP.md` §FX16
 - **F35 (recorded, not fixed).** `Import & paint` silently degrades to a plain import when the editor's selection is gone
   by the time the import resolves. The material is stored and announced; it is simply not painted. `docs/CAPABILITIES.md`
   carries it; the fix belongs to FX14's panel work.
+- **A browser crash under load (environment).** The first pass at all twelve federation tests in one process reported
+  `11 passed, 1 failed` with `browserContext.newPage: Target crashed`; the test passes on its own, so this is Chromium on
+  this machine rather than plugin code. Recorded in `docs/EVIDENCE.md` as it happened, not smoothed over.
 
 ## Pinned build
 

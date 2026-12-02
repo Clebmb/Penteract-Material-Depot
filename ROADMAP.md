@@ -24,8 +24,13 @@ an `importSkybox` action, and a federated cross-plugin search broker (U1–U10 b
 Plugin-Roadmap **PL13** (U1–U5) and **PL14** (U6–U10)). FX01 pins the exact build and says which of them it has.
 **Read first:** [PROMPT.md](PROMPT.md) — measured CORS map, shipped payload rules, evidence protocol. This file
 sequences the work.
-**Status:** **14 of 16 tasks done** (FX01–FX06, FX08–FX15 — 2026-12-02); **FX15 is done** (6 of 6 bullets); **FX16 is in progress** (5 of 6 bullets — the repository's own files, the closing chain
-plus its CI (green on GitHub), the clean-profile journey, persisted provenance with a verifier, and the docs truth pass).
+**Status:** **16 of 16 tasks done** (2026-12-02): FX01–FX06 and FX08–FX16 are complete, all six FX16 bullets included —
+the repository's own files, the closing chain plus its CI (green on GitHub), the clean-profile journey, persisted provenance
+with a verifier, the docs truth pass, and the closing chain re-run with one revoke.
+
+**What is still open, and named as such:** FX07's *publish* (built and verified locally, blocked on a Cloudflare account and
+two real host names), FX14's per-asset scale (F28, a stated 0.4.0 gap), and F35 (`Import & paint` degrades to an import
+when the selection is gone). None of them is a bullet another task is waiting on.
 FX14 closed with one stated gap: **7 of its 8 bullets** are done (palette grouping, multi-select, `Import & paint`, the
 first-run funnel, per-slot management, the measurements and **import size** — Poly Haven's 2K ships and refuses over-cap
 files by name, ambientCG stays 1K because it cannot know its JPEG size until streamed), while **per-asset scale (F28) is a
@@ -1150,8 +1155,18 @@ and the route actually used.
       Node 22, provenance changes present in the editor working tree but uncommitted there). *Limit:* the pass checked
       claims *about* panel strings (limits, diagnostics, consent) rather than re-reading every rendered sentence, and F35
       remains the case where the panel promises more than the code does.
-- [ ] Closing chain re-run: catalogue build, contract tests, pack, install, one import per kind, one offline reload,
-      one revoke.
+- [x] Closing chain re-run: catalogue build, contract tests, pack, install, one import per kind, one offline reload,
+      one revoke. **Done 2026-12-02** — `node .plugins/AmbientCG/tooling/chain.mjs` inside the editor: **4 of 4 steps in
+      53 s**, step 4 installing the archive step 3 wrote (`PLUGIN_EVIDENCE
+      archive=morematerials.ambientcg-0.1.0.penteract-plugin.zip`, `consent=twoHosts purpose=shown slots=materials+skyboxes
+      refused=worded requestsBeforeAllow=0`). One import per kind and the offline reload are the FX16 journey, re-run for
+      this pass (**1 passed, 1.5 min**): a material from each store, an ambientCG sky, `painted=plugin-morematerials.ambientcg-materials-bricks001`,
+      both palette categories, and `offlineAsks=0` after a reload with all three hosts aborted. One revoke is the
+      federation suite's mid-merge test, re-run alone (**2 passed, 2.5 min**): `FX15_MIDMERGE both=24 ambient=12 poly=12
+      afterRevoke=ambient:24+poly:0 askedAfter=ambientcg-materials.fixture-plugins.com` — the revoked store's cards go and
+      the other store's stay. *Honest note:* a first pass at all twelve federation tests gave `11 passed, 1 failed`
+      (`browserContext.newPage: Target crashed`); both tests pass when re-run, so it is recorded as an environment failure,
+      not dressed up as a green full-suite run.
 
 **Progress 2026-12-02 (5).** FX16 opened with the repository's own files, since everything else in this task is judged
 from them: `LICENSE` (MIT, with a paragraph separating the code from the CC0 assets it fetches), `ASSETS.md` (both stores'
