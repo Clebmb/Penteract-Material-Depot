@@ -183,6 +183,9 @@ npx playwright test tests/ambientcg-search.spec.ts            # FX11: filters, s
 npx playwright test tests/polyhaven-second-store.spec.ts      # FX12: two stores side by side, separate approvals
 npx playwright test tests/ambientcg-federation.spec.ts        # FX13: one fused grid, counts, routing, failure, stale
 npx playwright test tests/material-depot-journey.spec.ts       # FX16: clean profile → both stores → paint → offline reload
+
+The relay’s own twelve checks need a relay listening first — `node relay/dev.mjs`, then `node relay/e2e.mjs` (they also
+run in CI’s `refresh` job). The script waits out its own rate-limit budget, so it can be run twice in a row.
 ```
 
 The browser specs build the package, run the Worker locally (`relay/dev.mjs`) and proxy the two fixture hosts to it, so
