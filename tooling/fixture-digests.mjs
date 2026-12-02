@@ -25,7 +25,9 @@ const FIXTURES = [
 
 const digest = (file) =>
   createHash("sha256")
-    .update(fs.readFileSync(path.join(ROOT, file)))
+    // Every fixture is text, and git hands it out with the checkout's line endings (CRLF here, LF in CI). Hashing the raw
+    // bytes made the lock green on one machine and red in every clone, so the digest is over the file's logical content.
+    .update(fs.readFileSync(path.join(ROOT, file), "utf8").replace(/\r\n/g, "\n"))
     .digest("hex");
 
 const current = Object.fromEntries(FIXTURES.map((file) => [file, digest(file)]));
