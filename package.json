@@ -10,6 +10,8 @@
     "typecheck": "tsc --noEmit -p providers/tsconfig.json",
     "pack:ambientcg": "node tooling/chain.mjs --skip-e2e",
     "chain": "node tooling/chain.mjs",
+    "verify": "node tools/verify.mjs",
+    "verify:demo": "node tooling/verify-demo.mjs",
     "fixtures": "node tooling/fixture-digests.mjs",
     "fixtures:update": "node tooling/fixture-digests.mjs --update",
     "catalogue:refresh": "node tooling/catalogue-refresh.mjs"

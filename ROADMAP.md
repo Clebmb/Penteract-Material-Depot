@@ -24,7 +24,7 @@ an `importSkybox` action, and a federated cross-plugin search broker (U1–U10 b
 Plugin-Roadmap **PL13** (U1–U5) and **PL14** (U6–U10)). FX01 pins the exact build and says which of them it has.
 **Read first:** [PROMPT.md](PROMPT.md) — measured CORS map, shipped payload rules, evidence protocol. This file
 sequences the work.
-**Status:** **14 of 16 tasks done** (FX01–FX06, FX08–FX15 — 2026-12-02); **FX15 is done** (6 of 6 bullets); **FX16 is in progress** (3 of 6 bullets — the repository's own files, and the closing
+**Status:** **14 of 16 tasks done** (FX01–FX06, FX08–FX15 — 2026-12-02); **FX15 is done** (6 of 6 bullets); **FX16 is in progress** (4 of 6 bullets — the repository's own files, and the closing
 chain plus its CI, which now runs green on GitHub).
 FX14 closed with one stated gap: **7 of its 8 bullets** are done (palette grouping, multi-select, `Import & paint`, the
 first-run funnel, per-slot management, the measurements and **import size** — Poly Haven's 2K ships and refuses over-cap
@@ -1116,10 +1116,24 @@ and the route actually used.
       materials only (`kinds: ["material"]`), so the sky half is ambientCG's — the bullet's “from each” cannot mean a
       Poly Haven sky; and the hosts are the suite's fixture domains through each store's real relay, not the unpublished
       relays (FX07).
-- [ ] Provenance: the fields the editor actually carries for a material (`key`, `pluginId`, `serviceId`, `assetId`,
+- [x] Provenance: the fields the editor actually carries for a material (`key`, `pluginId`, `serviceId`, `assetId`,
       `host`, `sourceUrl`, `finalUrl`, `title`, `format`, width/height, bytes, `importedAt`) and the sky equivalent;
       `tools/verify.mjs` re-fetches N records and fails on a mismatch; drift is reported (404, changed token, changed
-      category, changed image digest).
+      category, changed image digest). **Done 2026-12-02** — the audit settled what the editor really carries: the session
+      record (`PluginMaterialProvenance`) had every field above **plus** a `category`, but the **library persisted only a
+      subset**, so a reload lost the host, both URLs, the format, the size and the byte count, and nothing was comparable.
+      Provenance is now additive-optional on `StoredImport` (`provenance: { host, sourceUrl, finalUrl, title, format,
+      width, height, bytes, digest }`), written from the exact stored bytes as a **SHA-256 digest**, validated field by
+      field on load (a damaged provenance is dropped; the material still loads), and restored into the session map at
+      boot, so a reloaded material answers with what it answered at import time. Skies gained the same `digest` on their
+      own provenance. `tools/verify.mjs` re-fetches N records (`--limit`), through the store or a relay (`--origin`, with
+      `x-relay-host`), and reports `ok` / `gone` / `changed:bytes` / `changed:image` / `http <status>` / `unverifiable`,
+      exiting 1 on drift — **5 unit tests** with an injected fetch prove every branch, and one real run against the relay
+      gives `Bricks001 895575 B sha256=496f6cfc9c1a…` → `ok`, `changed:image`, `gone` (404), `intactExit=0 driftedExit=1
+      cliExit=1`. *Two honest notes:* the roadmap's “changed token” is covered as `changed:bytes`/`changed:image` (the URL
+      and the token in it are re-fetched, not separately hashed); and “changed category” is not comparable from a stored
+      record — the library stores the category an import was filed under, and the catalogue's own category is what the
+      relay returns today, so a re-categorisation shows only as a different title/detail when a panel is opened.
 - [ ] Docs truth pass: every README/panel claim names a task, file or command; `docs/EVIDENCE.md` is chronological;
       `docs/HANDOFF.md` states done/next/blocked/pinned build.
 - [ ] Closing chain re-run: catalogue build, contract tests, pack, install, one import per kind, one offline reload,

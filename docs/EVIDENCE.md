@@ -1452,3 +1452,46 @@ specifically, rather than accepting “active material” and calling the paint 
 the sky is ambientCG's. The hosts are the suite's fixture domains routed to each store's real relay, not the published
 relays (FX07 is blocked on a domain and credentials). Chromium renders through software WebGL, so nothing here is a frame
 rate. The document is written by `e.save()` in the page, not through a native Save dialog.
+
+## FX16 — provenance and the verifier (2026-12-02)
+
+**What the editor actually carried, before this bullet.** `PluginMaterialProvenance` had all thirteen fields the roadmap
+names (plus `category`), but it lived in a **session map**. The library persisted `StoredImport` with only key, plugin,
+service, asset, name, category, tile units, gloss, metalness, the data URL and `importedAt` — so a reload kept the picture
+and lost where it came from, and nothing could be compared with the store.
+
+**What changed.** `StoredImport` gains an optional, validated `provenance` (`host`, `sourceUrl`, `finalUrl`, `title`,
+`format`, `width`, `height`, `bytes`, `digest`), written from the exact bytes being stored, with the digest taken as
+SHA-256 over them. Loading is tolerant and additive: a pre-FX16 record loads unchanged with no provenance, and a damaged
+provenance is dropped on its own rather than refusing the material. The store restores each one into the session map at
+boot, so a reloaded material answers with the same record that was written. Skies carry a `digest` too.
+
+**Unit evidence** — `tests/plugin-provenance.test.ts` (3) and `framework/tests/verify.test.ts` (5), plugin suite **80
+passed**:
+
+- every field the roadmap names, including `digest` equal to `sha256(bytes)`, and the session map answering the same;
+- the record written to `penteract.materials.v1`, surviving a reload into a fresh `MaterialStore` and back into the map;
+- a record with no provenance loading as before, and a damaged digest dropped without losing the material;
+- verifier branches: `ok`, `gone`, `changed:bytes`, `changed:image`, `http`, `unverifiable`, the `--limit` cap, and the
+  `--origin` rewrite carrying `x-relay-host`.
+
+**Real evidence** — `node tooling/verify-demo.mjs`, which starts the relay shim, fetches a catalogue asset, and verifies
+three records:
+
+```
+verify-demo: Bricks001 895575 B sha256=496f6cfc9c1a7c77… → .cache/verify/records.json
+  ok              Bricks001                  895575 B, 496f6cfc9c1a…
+  changed:image   Bricks001-corrupt          000000000000… then, 496f6cfc9c1a… now
+  gone            NotInTheCatalogue          404 from ambientcg-materials.fixture-plugins.com
+verify: 3 checked, 1 ok, 0 unverifiable, 2 drifted.
+verify-demo: intactExit=0 driftedExit=1 cliExit=1 intact=1 drifted=2
+```
+
+`tests/material-depot-journey.spec.ts` also reads the live record after its own `Import & paint` and asserts the host,
+both URLs, `width: 1024` (Bricks001's colour map is 1024×704 — not square) and a 64-hex digest; **1 passed, 1.0 m**.
+
+**Limits.** “Changed token” is covered by re-fetching the same URL and comparing bytes/digest — the token is not hashed
+separately. “Changed category” cannot be compared from a stored record: the library keeps the category an import was filed
+under, while the catalogue's category today is the store's, so a re-categorisation surfaces only when a panel shows it.
+The verifier asks the store (or a fixture relay); it does not talk to a deployed relay, because FX07 is blocked. The demo
+needs the network (it fetches the real 895 KB colour map), so it runs in CI's `refresh` job, not the offline `chain`.

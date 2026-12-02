@@ -26,7 +26,24 @@ npm install
 npm run chain        # contract suite, fixture drift, both packs — no network
 npm test             # the same contract suite on its own
 npm run fixtures     # fail if a committed fixture drifted (npm run fixtures:update to accept)
+npm run verify:demo  # re-fetch one real asset through the relay and report drift
 ```
+
+### Verify what a document carries
+
+An imported material records where it came from (`host`, `sourceUrl`, `finalUrl`), what it was (`format`, `width`,
+`height`, `bytes`, `digest` — a SHA-256 of the stored image) and when. An imported sky records the same, minus the
+palette category. `tools/verify.mjs` takes those records and asks the store again:
+
+```
+node tools/verify.mjs --records library.json             # the store itself
+node tools/verify.mjs --records library.json --origin http://127.0.0.1:8821   # a relay, for fixture runs
+```
+
+It prints one line per record — `ok`, `gone` (404/410), `changed:bytes`, `changed:image`, `http <status>`, or
+`unverifiable` for a record stored before digests existed — and exits 1 if anything drifted. `library.json` is the
+editor's material-library JSON (`penteract.materials.v1` in `localStorage`), or a plain array of records. The verifier
+never edits a record.
 
 `npm run chain` runs two steps here — the contract suite and fixture drift — and then says so: packing calls **Penteract's
 own packager** (`framework/tooling/pack.ts`), so this repository can check the sources but cannot build an archive, and the

@@ -52,5 +52,9 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Refresh ambientCG's catalogue, politely
         run: node tooling/catalogue-refresh.mjs
+      # The provenance verifier against a live relay: one real asset fetched, digested, then re-fetched, plus a corrupted
+      # digest and an id the catalogue does not have. It needs the network, which is why it lives in this job.
+      - name: Verify provenance against the store
+        run: node tooling/verify-demo.mjs
       - name: The snapshot changed — review it, then run `npm run fixtures:update`
         run: node tooling/fixture-digests.mjs
