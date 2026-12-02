@@ -8,7 +8,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { generatePlugin, type ProviderFile } from "../../framework/src/generate.js";
 import { materialSwatchIcon } from "./icon.js";
 
@@ -45,7 +45,14 @@ const pack = (file: ProviderFile) => {
 };
 
 describe.skipIf(!editor)("FX08 the ambientCG package", () => {
-  const { generated, icon, built } = pack(installable);
+  // Packing lives in `beforeAll`, not in the body: a skipped suite still executes its body while collecting, and there
+  // the editor's packager is exactly what is missing.
+  let built!: ReturnType<typeof pack>["built"];
+  let generated!: ReturnType<typeof pack>["generated"];
+  let icon!: ReturnType<typeof pack>["icon"];
+  beforeAll(() => {
+    ({ built, generated, icon } = pack(installable));
+  });
 
   it("packs and reads back with no problems", () => {
     expect(built.ok, built.ok ? "" : built.problems.map((problem) => problem.message).join("\n")).toBe(true);

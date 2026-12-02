@@ -6,7 +6,7 @@
  */
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { generatePlugin, type ProviderFile } from "../src/generate.js";
 
 /**
@@ -56,9 +56,15 @@ const provider: ProviderFile = {
 };
 
 describe.skipIf(!readers)("FX05 generated package accepted by the editor's readers", () => {
-  const plugin = generatePlugin(provider);
-  const parsed = readers!.manifest.parsePluginManifest(JSON.parse(plugin.files["plugin.json"]!));
-  const manifest = parsed.manifest;
+  // In `beforeAll`: a skipped suite still runs its body while collecting, and the readers are what it would need.
+  let plugin!: ReturnType<typeof generatePlugin>;
+  let parsed!: ReturnType<NonNullable<typeof readers>["manifest"]["parsePluginManifest"]>;
+  let manifest!: typeof parsed.manifest;
+  beforeAll(() => {
+    plugin = generatePlugin(provider);
+    parsed = readers!.manifest.parsePluginManifest(JSON.parse(plugin.files["plugin.json"]!));
+    manifest = parsed.manifest;
+  });
 
   it("parses as a v2 manifest with two declared services and no executable entry", () => {
     expect(parsed.warnings).toEqual([]);
