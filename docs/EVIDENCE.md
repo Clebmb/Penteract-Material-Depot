@@ -1495,3 +1495,23 @@ separately. “Changed category” cannot be compared from a stored record: the 
 under, while the catalogue's category today is the store's, so a re-categorisation surfaces only when a panel shows it.
 The verifier asks the store (or a fixture relay); it does not talk to a deployed relay, because FX07 is blocked. The demo
 needs the network (it fetches the real 895 KB colour map), so it runs in CI's `refresh` job, not the offline `chain`.
+
+## FX16 — the weekly refresh gate, narrowed to content (2026-12-02)
+
+The first dispatched `refresh` run proved the verifier on CI (`verify-demo: Bricks001 895575 B sha256=496f6cfc9c1a7c77…`,
+`verify: 3 checked, 1 ok, 0 unverifiable, 2 drifted`) and then failed its own drift gate — because `providers/ambientcg/build.ts`
+stamps `generatedAt: new Date().toISOString()` into both catalogues. A digest over the raw text therefore goes red every
+single week for a reason nobody should act on, and a gate that always fails is a gate people stop reading.
+
+The digest is now over the snapshot **with that one field removed**. Everything the catalogue actually holds — ids, titles,
+categories, counts, sizes, dates — still counts. Checked in place, three ways:
+
+```
+node tooling/fixture-digests.mjs --update            # lock regenerated
+stampOnlyDrift: c.generatedAt = new Date()…          → "6 fixtures match", exit 0
+contentDrift:    c.assets[0].title = "Renamed asset" → "catalogue/material.json changed (4f9a9414f6e2 → 53f29ebcb25e)", exit 1
+restored:        catalogue byte-identical to git     → "6 fixtures match", exit 0
+```
+
+**Limit.** This narrows the gate to what a reviewer would act on; it does not make the refresh automatic. A content change
+still fails the job and needs `--update` plus a read of the diff, which is the intent.

@@ -1,8 +1,8 @@
 {
   "version": 1,
   "files": {
-    "catalogue/material.json": "8c6db9cdba31fff2ad2fbb1e8ecf0412bea252951ecfb6c4b4ca01703fc0ae23",
-    "catalogue/sky.json": "48890e49a58522c619d14785b1db7664ca54fc3e48c8bb099644e02200daf55b",
+    "catalogue/material.json": "4f9a9414f6e209d809d2f17003cd49df124997344fe8b1ee9c78e4ed4a76a132",
+    "catalogue/sky.json": "afb33e3fff889c13b72c73a79e2fb0d4f0f6b478c56d8d0d7026dbf6dda070a0",
     "providers/polyhaven/fixtures/TRANSPORT.md": "4fce1ef7f5e168f00b3861ebc8d834e2da461741887bb82c7c775cd6a2742278",
     "providers/polyhaven/LICENCE.md": "4dbe5506cea6e6ce33904ee6dca9d06e6d5001d2eaf9ef16e7b8ddb7e2bcad72",
     "providers/ambientcg/provider.json": "7649bb97581ecd76d1b83994acdff998eb11de2cec3b7df0814bc3135684ffbb",

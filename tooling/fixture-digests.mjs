@@ -23,14 +23,29 @@ const FIXTURES = [
   "providers/polyhaven/provider.json",
 ];
 
-const digest = (file) =>
-  createHash("sha256")
-    // Every fixture is text, and git hands it out with the checkout's line endings (CRLF here, LF in CI). Hashing the raw
-    // bytes made the lock green on one machine and red in every clone, so the digest is over the file's logical content.
-    .update(fs.readFileSync(path.join(ROOT, file), "utf8").replace(/\r\n/g, "\n"))
-    .digest("hex");
+/**
+ * The weekly refresh rewrites `generatedAt` every time it runs, so a digest over the raw text fails every week for a
+ * reason nobody should act on — and a gate that always fails is a gate people stop reading. The stamp is therefore not
+ * part of the content: the digest is over the snapshot with it removed. Everything the catalogue actually holds (ids,
+ * titles, categories, counts, sizes, dates) still counts, which is what “the snapshot changed” should mean.
+ */
+const volatile = new Set(["generatedAt"]);
+const normalised = (file) => {
+  const text = fs.readFileSync(path.join(ROOT, file), "utf8").replace(/\r\n/g, "\n");
+  if (!file.endsWith(".json")) return text;
+  try {
+    const parsed = JSON.parse(text);
+    if (!parsed || typeof parsed !== "object" || !("generatedAt" in parsed)) return text;
+    const stable = Object.fromEntries(Object.entries(parsed).filter(([key]) => !volatile.has(key)));
+    return JSON.stringify(stable);
+  } catch {
+    return text;
+  }
+};
+const contentDigest = (file) =>
+  createHash("sha256").update(normalised(file)).digest("hex");
 
-const current = Object.fromEntries(FIXTURES.map((file) => [file, digest(file)]));
+const current = Object.fromEntries(FIXTURES.map((file) => [file, contentDigest(file)]));
 const update = process.argv.includes("--update");
 
 if (update) {
