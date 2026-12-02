@@ -2,11 +2,12 @@
 #
 # Two jobs, deliberately separate:
 #
-#   chain    — everything that must pass with **no network**: the contract suite, fixture drift, both packs, and (when an
-#              editor checkout is present) the archive installed into the real editor. `tooling/chain.mjs` is the same
-#              script a person runs, so a green run here means the script works rather than that this YAML does.
-#              In this repository there is no editor above the checkout — the Playwright specs live in the editor's tree —
-#              so the script reports step 4 as skipped, with the reason, and exits 0.
+#   chain    — everything that must pass with **no network**: the contract suite and fixture drift. `tooling/chain.mjs`
+#              is the same script a person runs, so a green run here means the script works rather than that this YAML
+#              does. Two of its four steps cannot run in this repository and say so: packing calls Penteract's own
+#              packager, and the install-test needs the editor to install into (the Playwright specs live in its tree).
+#              So CI proves the sources and the fixtures — not that an archive builds. That is the honest split, and the
+#              full four-step chain is run in the editor checkout.
 #   refresh  — the only job that talks to the stores. Weekly, and manual on demand. It rebuilds ambientCG's catalogue
 #              snapshot politely (the adapter builder's own 1 req/s pacing, `Retry-After` honoured, descriptive
 #              User-Agent, cached answers), then fails if the new snapshot differs from the committed one, because a
@@ -31,17 +32,10 @@ jobs:
         with:
           node-version: 20
       - run: npm install --no-audit --no-fund
-      - name: Contract suite, fixture drift, pack
+      - name: Contract suite and fixture drift
         run: node tooling/chain.mjs
       - name: Typecheck the providers
         run: npx tsc --noEmit -p providers/tsconfig.json
-      - name: Keep the packed archives
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: archives
-          path: .cache/chain/*.zip
-          if-no-files-found: ignore
 
   refresh:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

@@ -69,6 +69,17 @@ run("the contract suite", "npx vitest run --root .", PLUGIN);
 step(2, "fixture drift");
 run("fixture drift", "node tooling/fixture-digests.mjs", PLUGIN);
 
+if (!REPO) {
+  // Packing is not ours to do: `framework/tooling/pack.ts` calls the **editor's** `packagePlugin`, deliberately, so the
+  // archive is built by the thing that will install it. Without an editor there is nothing to pack with, and inventing a
+  // second zip writer here would test something that never ships.
+  console.log("\n[3/4] pack skipped: no editor checkout above this directory.");
+  console.log("      packing is the editor's own packager; run this from Penteract for the full chain.");
+  console.log("[4/4] install-test skipped: same reason.\n");
+  console.log(`chain: 2 of 4 steps ran in ${Math.round((Date.now() - started) / 1000)} s — steps 3–4 need the editor.`);
+  process.exit(0);
+}
+
 step(3, "pack both archives");
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(PLUGIN, ".cache/build"), { recursive: true });

@@ -28,9 +28,10 @@ npm test             # the same contract suite on its own
 npm run fixtures     # fail if a committed fixture drifted (npm run fixtures:update to accept)
 ```
 
-`npm run chain` reports its last step as *skipped* in this checkout, with that reason: installing the archive needs the
-editor to install it into. Inside Penteract the same script runs it (`node .plugins/AmbientCG/tooling/chain.mjs`) and
-installs the archive the previous step packed.
+`npm run chain` runs two steps here — the contract suite and fixture drift — and then says so: packing calls **Penteract's
+own packager** (`framework/tooling/pack.ts`), so this repository can check the sources but cannot build an archive, and the
+install-test needs an editor to install into. Inside Penteract the same script (`node .plugins/AmbientCG/tooling/chain.mjs`)
+runs all four: suite, drift, both packs, and the archive the third step packed installed into the real editor.
 
 ## What a person can do here, and the ceiling
 
