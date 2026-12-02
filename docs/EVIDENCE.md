@@ -1728,7 +1728,7 @@ $ echo $?
 **Verified:** rebuilt bundle → `{"ok":true,"provider":"polyhaven","catalogue":{"count":874,…}}`; the guard exits 1 on a
 stale bundle and starts normally on a fresh one (exit 0, listening); offline suite **80 passed | 3 skipped**; fixtures match;
 the browser spec that drives this shim (`tests/polyhaven-second-store.spec.ts`, which builds the bundle itself before
-spawning it) is re-run below.
+spawning it) was re-run after the guard: **2 passed, 1.3 min, exit 0**.
 
 **Limit.** 874 is a measurement, not a contract — the store will add textures, and the number will be wrong again between
 releases. Making it live would mean health touching the store, which this project has decided against; the date in the
