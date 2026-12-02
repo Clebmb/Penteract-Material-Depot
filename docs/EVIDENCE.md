@@ -1362,3 +1362,44 @@ host tree — so nothing here is evidence of a green CI run, only that its scrip
 was not executed (it needs the network and would rewrite the committed snapshot); the builder it calls is the one FX06
 measured. The chain does not run the other nine Playwright specs — a full suite is a CI matrix decision, not a closing
 chain one.
+
+## FX16 — the public repository (2026-12-02)
+
+**Created and pushed:** <https://github.com/Clebmb/Penteract-Material-Depot>, public, `main`. It had to be a separate
+repository rather than a directory in the editor's: this working tree's `.gitignore` line 30 ignores `/.plugins/`, so the
+plugin tree could not be committed there at all. 69 tracked files, caches and `node_modules` excluded, no credentials or
+environment files in the tree (grepped for token shapes before the first push).
+
+**Verified from a clone, not from the working copy** — a `mktemp -d` clone, its own `npm ci`, nothing from this machine:
+
+```
+npm ci                     0
+npx tsc -p providers/tsconfig.json
+                            0
+node tooling/chain.mjs      0
+  Test Files  9 passed | 2 skipped (11)
+  Tests       66 passed | 9 skipped (75)
+  fixture-digests: 6 fixtures match tooling/fixtures.lock.json
+  [3/4] pack skipped: no editor checkout above this directory.
+  [4/4] install-test skipped: same reason.
+  chain: 2 of 4 steps ran in 6 s — steps 3–4 need the editor.
+```
+
+**CI on GitHub: green** (run `46954154316`, 24 s, after three red runs). The four failures are the useful part, because a
+clone found what the working copy could not:
+
+1. Two suites imported the **editor's** `src/plugins/package.ts` and `manifest.ts` at module load. They now import those
+   readers dynamically and skip with a reason when no editor is above the checkout — and, because a skipped `describe`
+   still evaluates its body while collecting, their setup moved into `beforeAll`, which a skipped suite never runs.
+2. The fixture lock was hashed from a **CRLF** checkout, so every clone reported six drifted fixtures while nothing had
+   changed. Digests now normalise `\r\n` before hashing.
+3. Packing imports the editor's `packagePlugin` **by design** (the thing that ships is the thing that installs), so a
+   standalone checkout cannot pack. The chain now stops after step 2 and says which steps need the editor, instead of
+   dying inside esbuild.
+4. `npm install` on the Node 20 image's npm 10.8 crashed with `Cannot read properties of null (reading 'edgesOut')` before
+   reading a line of this project. Both jobs now `npm ci` against a committed `package-lock.json` on Node 22.
+
+**What green does and does not prove.** The public tree's sources pass the contract suite, the fixtures are pinned, and
+the providers typecheck — on a machine that has never seen Penteract. It does **not** prove an archive builds or installs:
+those two steps need the editor, and their evidence is the four-step chain run in the editor checkout (`4 of 4 steps in
+56 s`), not this CI.

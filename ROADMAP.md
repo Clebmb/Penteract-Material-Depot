@@ -25,7 +25,7 @@ Plugin-Roadmap **PL13** (U1–U5) and **PL14** (U6–U10)). FX01 pins the exact 
 **Read first:** [PROMPT.md](PROMPT.md) — measured CORS map, shipped payload rules, evidence protocol. This file
 sequences the work.
 **Status:** **14 of 16 tasks done** (FX01–FX06, FX08–FX15 — 2026-12-02); **FX15 is done** (6 of 6 bullets); **FX16 is in progress** (2 of 6 bullets — the repository's own files, and the closing
-chain plus its CI; the repository itself is not created yet).
+chain plus its CI, which now runs green on GitHub).
 FX14 closed with one stated gap: **7 of its 8 bullets** are done (palette grouping, multi-select, `Import & paint`, the
 first-run funnel, per-slot management, the measurements and **import size** — Poly Haven's 2K ships and refuses over-cap
 files by name, ambientCG stays 1K because it cannot know its JPEG size until streamed), while **per-asset scale (F28) is a
@@ -1081,7 +1081,7 @@ and the route actually used.
 
 **Goal.** A stranger can install it from a clean machine and every claim has evidence.
 
-- [ ] Repositories: `Penteract-AmbientCG-Materials-Plugin` (plugin + framework + providers) with `LICENSE` (MIT),
+- [x] Repositories: `Penteract-AmbientCG-Materials-Plugin` (plugin + framework + providers) with `LICENSE` (MIT),
       `ASSETS.md` (per-store CC0 statements, credit lines, excluded stores and why), `README.md` (install, approve,
       both buttons, limits, credit, unaffiliated statement).
 - [x] CI: refresh each catalogue on a schedule, run the contract suite, pack, install-test the archive, and fail on
@@ -1096,9 +1096,11 @@ and the route actually used.
       and fails naming every drifted file (`--update` accepts). Politeness is the builder's own (one request a second, a
       descriptive `User-Agent`, cached answers), **and the truth pass found the `Retry-After` half missing**: `withRetry`
       only backed off exponentially, so `providers/ambientcg/build.ts` now attaches the header to the thrown error
-      (`retryAfterMs`, capped at a minute) and `withRetry` waits it out (F34; new unit test, 75 passed). *The workflow
-      itself has never run on GitHub* — there is no repository yet — so “CI is green” is not claimed, only that its script
-      is green here.
+      (`retryAfterMs`, capped at a minute) and `withRetry` waits it out (F34; new unit test, 75 passed). **CI ran on GitHub
+      2026-12-02 and is green** (run 46954154316, 24 s: `66 passed | 9 skipped`, 6 fixtures match) — after three failures
+      a fresh clone exposed: two suites importing the editor, a CRLF-dependent fixture lock, and `npm install` crashing on
+      the Node 20 image's npm 10.8 before it read any code (fixed with `npm ci` on Node 22 and a committed lockfile). The
+      editor-side half of this bullet — packing the archive and installing it — still only runs in the editor checkout.
 - [ ] Clean-profile install: install **two stores**, approve each host, use both buttons, `All sources` and one store
       scope, import a material and a sky from each, paint, save, reload offline.
 - [ ] Provenance: the fields the editor actually carries for a material (`key`, `pluginId`, `serviceId`, `assetId`,
@@ -1121,8 +1123,13 @@ repeating the claim, and F33 records the clean fix. **One correction:** F33 firs
 first run printed `PACKAGE file NOTICE.txt`, and the archive does contain it (the **editor's** packager writes it). What
 it carries is the licence **id**, the file list and the capability notes — not the store's credit sentence — so the finding
 stands, narrower, and the plugin cannot fix it from its own side.
-The **repository itself is not created**: `.plugins/AmbientCG` is ignored by this working tree's `.gitignore` (line 30),
-and creating and pushing a remote needs the user's authorization, so this bullet stays open on that half.
+**The repository exists (2026-12-02):** <https://github.com/Clebmb/Penteract-Material-Depot> — public, branch `main`. It had
+to be a separate repository: `.plugins/AmbientCG` is ignored by this working tree's `.gitignore` (line 30), so this tree
+cannot be committed to the editor's repository. A fresh clone of it, in an empty directory with its own `npm ci`, is
+**green**: `66 passed | 9 skipped`, 6 fixtures match, `tsc` 0 — the nine skipped are the suites that need the editor's own
+packager and manifest readers, which now import dynamically and skip with that reason (and pack/install skip in the chain
+for the same reason, since packing is the editor's `packagePlugin`). Its CI also runs **green on GitHub** (run 46954154316,
+24 s).
 
 **Acceptance.** The clean-profile journey passes from the README alone; CI is green **and** its archive was installed
 in an editor; no unsupported claim remains.
