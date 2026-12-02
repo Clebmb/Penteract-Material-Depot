@@ -32,13 +32,15 @@ const skyHost = "ambientcg-skyboxes.fixture-plugins.com";
 const assets = JSON.parse(fs.readFileSync(path.join(PLUGIN, "catalogue/material.json"), "utf8")).assets;
 const asset = assets.find((entry) => entry.id === "Bricks001") ?? assets[0];
 
-fs.mkdirSync(path.join(CACHE, "relay"), { recursive: true });
+// `relay/dev.mjs` reads `.cache/relay/worker.mjs` relative to the plugin root — not relative to this script's cache dir.
+// Bundling it anywhere else works on a machine that has run the browser suite before, and fails on a clean checkout.
+fs.mkdirSync(path.join(PLUGIN, ".cache/relay"), { recursive: true });
 await build({
   entryPoints: [path.join(PLUGIN, "relay/src/index.ts")],
   bundle: true,
   platform: "neutral",
   format: "esm",
-  outfile: path.join(CACHE, "relay/worker.mjs"),
+  outfile: path.join(PLUGIN, ".cache/relay/worker.mjs"),
   logLevel: "silent",
 });
 

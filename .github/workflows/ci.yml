@@ -53,7 +53,9 @@ jobs:
       - name: Refresh ambientCG's catalogue, politely
         run: node tooling/catalogue-refresh.mjs
       # The provenance verifier against a live relay: one real asset fetched, digested, then re-fetched, plus a corrupted
-      # digest and an id the catalogue does not have. It needs the network, which is why it lives in this job.
+      # digest and an id the catalogue does not have. It needs the network, which is why it lives in this job — and it runs
+      # before the drift gate, so a refreshed catalogue that changed makes the digest step below go red *after* this proof
+      # rather than skipping it.
       - name: Verify provenance against the store
         run: node tooling/verify-demo.mjs
       - name: The snapshot changed — review it, then run `npm run fixtures:update`
