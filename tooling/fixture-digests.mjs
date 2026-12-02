@@ -24,19 +24,27 @@ const FIXTURES = [
 ];
 
 /**
- * The weekly refresh rewrites `generatedAt` every time it runs, so a digest over the raw text fails every week for a
- * reason nobody should act on — and a gate that always fails is a gate people stop reading. The stamp is therefore not
- * part of the content: the digest is over the snapshot with it removed. Everything the catalogue actually holds (ids,
- * titles, categories, counts, sizes, dates) still counts, which is what “the snapshot changed” should mean.
+ * Two things in a catalogue move on their own, and neither is something a reviewer would act on:
+ *
+ *  - `generatedAt`, the stamp the builder writes on every run;
+ *  - each asset's `popularity`, the store's running download count (`downloadStatistics.total`). The first CI run of this
+ *    gate proved it: `2045 asset(s) differ in: popularity` for materials and 440 for skys, with every other field equal.
+ *
+ * A gate that fires every week for those reasons is a gate people stop reading, so neither field is part of the content.
+ * Everything the catalogue actually holds — ids, titles, categories, maps, sizes, licences, release dates — still counts.
+ * `popularity` still ships in the snapshot and still drives the `popular` sort; it is simply not reviewed, because the
+ * next refresh carries whatever the store says and there is nothing to decide.
  */
-const volatile = new Set(["generatedAt"]);
 const normalised = (file) => {
   const text = fs.readFileSync(path.join(ROOT, file), "utf8").replace(/\r\n/g, "\n");
   if (!file.endsWith(".json")) return text;
   try {
     const parsed = JSON.parse(text);
-    if (!parsed || typeof parsed !== "object" || !("generatedAt" in parsed)) return text;
-    const stable = Object.fromEntries(Object.entries(parsed).filter(([key]) => !volatile.has(key)));
+    if (!parsed || typeof parsed !== "object") return text;
+    const { generatedAt, assets, ...rest } = parsed;
+    const stable = Array.isArray(assets)
+      ? { ...rest, assets: assets.map(({ popularity, ...asset }) => asset) }
+      : parsed;
     return JSON.stringify(stable);
   } catch {
     return text;

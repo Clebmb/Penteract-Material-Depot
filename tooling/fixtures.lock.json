@@ -1,11 +1,11 @@
 {
   "version": 1,
   "files": {
-    "catalogue/material.json": "4f9a9414f6e209d809d2f17003cd49df124997344fe8b1ee9c78e4ed4a76a132",
-    "catalogue/sky.json": "afb33e3fff889c13b72c73a79e2fb0d4f0f6b478c56d8d0d7026dbf6dda070a0",
+    "catalogue/material.json": "5b835c8c9a7398584ef7652d74daaf5122b947f8fec57dede410d70db13cfddd",
+    "catalogue/sky.json": "7a04295d39319411d4d3f8b9af35cfcc7e6b21a8c495a39a30ab22d65ed2862b",
     "providers/polyhaven/fixtures/TRANSPORT.md": "4fce1ef7f5e168f00b3861ebc8d834e2da461741887bb82c7c775cd6a2742278",
     "providers/polyhaven/LICENCE.md": "4dbe5506cea6e6ce33904ee6dca9d06e6d5001d2eaf9ef16e7b8ddb7e2bcad72",
-    "providers/ambientcg/provider.json": "7649bb97581ecd76d1b83994acdff998eb11de2cec3b7df0814bc3135684ffbb",
-    "providers/polyhaven/provider.json": "970e2a9acc5fa9b79ae776f2ff7897dc9e660a3041ef89a47b01594914d0cb1d"
+    "providers/ambientcg/provider.json": "303c4c0be5cda0264e07515702777c2d138fc4ebd8b3926ab8c48059fd6dc05d",
+    "providers/polyhaven/provider.json": "3d9f2735c4d324add158c26d92f0e439382a6b47b761411d560ebf9ed00f42ba"
   }
 }

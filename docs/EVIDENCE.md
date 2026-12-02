@@ -1499,19 +1499,33 @@ needs the network (it fetches the real 895 KB colour map), so it runs in CI's `r
 ## FX16 — the weekly refresh gate, narrowed to content (2026-12-02)
 
 The first dispatched `refresh` run proved the verifier on CI (`verify-demo: Bricks001 895575 B sha256=496f6cfc9c1a7c77…`,
-`verify: 3 checked, 1 ok, 0 unverifiable, 2 drifted`) and then failed its own drift gate — because `providers/ambientcg/build.ts`
-stamps `generatedAt: new Date().toISOString()` into both catalogues. A digest over the raw text therefore goes red every
-single week for a reason nobody should act on, and a gate that always fails is a gate people stop reading.
-
-The digest is now over the snapshot **with that one field removed**. Everything the catalogue actually holds — ids, titles,
-categories, counts, sizes, dates — still counts. Checked in place, three ways:
+`verify: 3 checked, 1 ok, 0 unverifiable, 2 drifted`) and then failed its own drift gate, then kept failing after the
+first narrowing. Rather than guess, `tooling/catalogue-diff.mjs` now answers the only question a reviewer has — *what*
+changed — and the fourth dispatched run answered it in one line each:
 
 ```
-node tooling/fixture-digests.mjs --update            # lock regenerated
-stampOnlyDrift: c.generatedAt = new Date()…          → "6 fixtures match", exit 0
-contentDrift:    c.assets[0].title = "Renamed asset" → "catalogue/material.json changed (4f9a9414f6e2 → 53f29ebcb25e)", exit 1
-restored:        catalogue byte-identical to git     → "6 fixtures match", exit 0
+catalogue-diff: catalogue/material.json
+  generatedAt: "2026-12-01T18:41:36.684Z" → "2026-12-02T20:32:49.568Z"
+  2045 asset(s) differ in: popularity
+catalogue-diff: catalogue/sky.json
+  generatedAt: "2026-12-01T18:41:36.684Z" → "2026-12-02T20:32:49.568Z"
+  440 asset(s) differ in: popularity
 ```
 
-**Limit.** This narrows the gate to what a reviewer would act on; it does not make the refresh automatic. A content change
-still fails the job and needs `--update` plus a read of the diff, which is the intent.
+So the only movement was the builder's stamp and the store's running download counter — the store's `downloadStatistics.total`,
+which changes daily and which nobody reviews. Both are now excluded from the digest; everything the catalogue actually
+holds (ids, titles, categories, maps, licences, sizes, release dates) still counts. Checked in place:
+
+```
+node tooling/fixture-digests.mjs --update              # lock regenerated
+stampAndCounterDrift: generatedAt = now, every popularity +7 → "6 fixtures match", exit 0
+contentDrift:         c.assets[3].downloads = {}          → "catalogue/material.json changed (5b835c8c9a73 → b089b7d57ff8)", exit 1
+restored:             catalogue byte-identical to git     → "6 fixtures match", exit 0
+```
+
+`popularity` still ships in the snapshot and still drives the `popular` sort; it is simply not *reviewed*, because the
+next refresh carries whatever the store says and there is no decision in it.
+
+**Limit.** The gate now covers what a reviewer would act on, and the diagnostic names the differing fields, but a genuine
+content change still fails the job and needs `--update` plus a read of the diff. A popularity reshuffle large enough to
+change the `popular` sort order between refreshes would not be flagged.
