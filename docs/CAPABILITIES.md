@@ -278,3 +278,15 @@ number instead of the backoff, falling back to the backoff when there is none. `
 
 The poly relay's own 429 path was unaffected (it answers the editor, not a builder). The remaining honesty note: nothing
 here proves the store *sends* `Retry-After` — only that we now honour it when it does.
+
+**F35 — `Import & paint` quietly becomes a plain import when the selection is gone (observed 2026-12-02).** Found while
+writing FX16's clean-profile journey. The spec picks a face, opens the quick library, walks into `All sources`, opens a card
+and presses `Import & paint`; the import lands and the notice reads “…as the active material”, but the surface still shows
+the default `concrete`. Picking the same face again, with the detail panel already open, makes the same button paint
+(`painted=plugin-morematerials.ambientcg-materials-bricks001`).
+
+So the button is honest — it says which of the two it did — but a person who selected a face, then browsed a store for a
+minute, has no way to know the selection was dropped by the time they press it. Not fixed here: the fix is a product
+decision (keep the selection while the plugin UI is open, or say “nothing selected, imported only” with the reason and a
+way back), and FX14 owns that panel. The journey now re-picks deliberately and asserts `painted the selected surface`, so
+the paint half is tested rather than the import half being mistaken for it.

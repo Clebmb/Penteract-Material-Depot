@@ -1403,3 +1403,52 @@ clone found what the working copy could not:
 the providers typecheck — on a machine that has never seen Penteract. It does **not** prove an archive builds or installs:
 those two steps need the editor, and their evidence is the four-step chain run in the editor checkout (`4 of 4 steps in
 56 s`), not this CI.
+
+## FX16 — the clean-profile journey (2026-12-02)
+
+**What it is.** `tests/material-depot-journey.spec.ts`, one browser test, 55.7 s, run with
+`npx playwright test tests/material-depot-journey.spec.ts --reporter=line` from the editor checkout. It builds both
+archives with their real `package.ts` entries, spawns each store's own relay (`relay/dev.mjs` on 8811,
+`providers/polyhaven/dev.mjs` on 8813), and proxies all three hosts so every request is counted and every image byte is
+measured.
+
+**The run:**
+
+```
+FX16_JOURNEY profile=clean installed=2 consents=3 approvals=3 buttons=material+sky skyEntry=straight-to-panel
+  sources=2 scope=morematerials.polyhaven:materials painted=plugin-morematerials.ambientcg-materials-bricks001
+  sky=1847207chars categories=Poly Haven+ambientCG
+  downloads=ambientcg-materials,polyhaven-materials,ambientcg-skyboxes offlineAsks=0
+1 passed (55.7s)
+```
+
+Step by step, what the assertions actually establish:
+
+1. **Clean profile.** Both IndexedDBs and `localStorage` cleared, page reloaded, Discover shows **0** `data-plugin-row`s
+   and `asked` is empty — nothing installed, nobody spoken to.
+2. **Two archives.** ambientCG's consent sheet names both its hosts and Poly Haven's names its own, before either is
+   accepted; after both installs `asked` is *still* empty, so installing is not talking.
+3. **Three approvals.** One per host: ambientCG materials, ambientCG sky (a separate consent, with its own purpose
+   sentence), Poly Haven materials.
+4. **Button one.** `Get More Materials` → shelf with two rows → `All sources` → one query → cards from both stores →
+   `from 2 sources`.
+5. **Import & paint.** ambientCG's first card, painted on the selected face; the notice says
+   “painted the selected surface”, and the paint's provenance is `plugin-morematerials.ambientcg-materials-bricks001`.
+6. **One store's scope.** Poly Haven's scope deselects `All sources`, its own query finds `church_bricks_02`, and the
+   import's bytes come from Poly Haven's host.
+7. **Button two.** `Get More Skyboxes` → the sky slot has one source, so the button goes straight to that panel
+   (`skyEntry=straight-to-panel`; with a shelf the spec would click its row) → search → import → `skyMode: "panorama"` with
+   the panorama stored as a data URL, from `/v1/assets/NightSkyHDRI001/sky.jpg`.
+8. **Save, then offline.** `e.save()` carries both imported keys and `entities.environment.skyMode`; all three hosts are
+   aborted; reload and `load(json)` gives back the painted cell (`hit: true`, the ambientCG key), a 1,847,207-character
+   panorama, and both palette categories — with `offlineAsks=0`, i.e. the reload asked nobody.
+
+**What the journey taught the docs.** The first green attempt painted `concrete`: `Import & paint` had silently imported
+without painting because the editor's selection was gone by the time the button was pressed. That is **F35**, recorded and
+not fixed. It is also why the spec now re-picks the same face with the detail panel open and asserts the painted sentence
+specifically, rather than accepting “active material” and calling the paint covered.
+
+**Limits.** Poly Haven serves materials only, so “a material and a sky from each” is met as far as a store's kinds allow —
+the sky is ambientCG's. The hosts are the suite's fixture domains routed to each store's real relay, not the published
+relays (FX07 is blocked on a domain and credentials). Chromium renders through software WebGL, so nothing here is a frame
+rate. The document is written by `e.save()` in the page, not through a native Save dialog.

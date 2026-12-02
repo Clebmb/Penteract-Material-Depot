@@ -24,7 +24,7 @@ an `importSkybox` action, and a federated cross-plugin search broker (U1–U10 b
 Plugin-Roadmap **PL13** (U1–U5) and **PL14** (U6–U10)). FX01 pins the exact build and says which of them it has.
 **Read first:** [PROMPT.md](PROMPT.md) — measured CORS map, shipped payload rules, evidence protocol. This file
 sequences the work.
-**Status:** **14 of 16 tasks done** (FX01–FX06, FX08–FX15 — 2026-12-02); **FX15 is done** (6 of 6 bullets); **FX16 is in progress** (2 of 6 bullets — the repository's own files, and the closing
+**Status:** **14 of 16 tasks done** (FX01–FX06, FX08–FX15 — 2026-12-02); **FX15 is done** (6 of 6 bullets); **FX16 is in progress** (3 of 6 bullets — the repository's own files, and the closing
 chain plus its CI, which now runs green on GitHub).
 FX14 closed with one stated gap: **7 of its 8 bullets** are done (palette grouping, multi-select, `Import & paint`, the
 first-run funnel, per-slot management, the measurements and **import size** — Poly Haven's 2K ships and refuses over-cap
@@ -1101,8 +1101,21 @@ and the route actually used.
       a fresh clone exposed: two suites importing the editor, a CRLF-dependent fixture lock, and `npm install` crashing on
       the Node 20 image's npm 10.8 before it read any code (fixed with `npm ci` on Node 22 and a committed lockfile). The
       editor-side half of this bullet — packing the archive and installing it — still only runs in the editor checkout.
-- [ ] Clean-profile install: install **two stores**, approve each host, use both buttons, `All sources` and one store
-      scope, import a material and a sky from each, paint, save, reload offline.
+- [x] Clean-profile install: install **two stores**, approve each host, use both buttons, `All sources` and one store
+      scope, import a material and a sky from each, paint, save, reload offline. **Done 2026-12-02** — one new spec,
+      `tests/material-depot-journey.spec.ts`: `FX16_JOURNEY profile=clean installed=2 consents=3 approvals=3
+      buttons=material+sky skyEntry=straight-to-panel sources=2 scope=morematerials.polyhaven:materials
+      painted=plugin-morematerials.ambientcg-materials-bricks001 sky=1847207chars categories=Poly Haven+ambientCG
+      downloads=ambientcg-materials,polyhaven-materials,ambientcg-skyboxes offlineAsks=0` (**1 passed, 55.7 s**). It
+      starts from a cleared profile (both IndexedDBs and `localStorage`), installs both archives through Discover, approves
+      **three** hosts — ambientCG's materials and sky services are separate consents — then uses both buttons
+      (`Get More Materials`, `Get More Skyboxes`), `All sources` and Poly Haven's scope, imports a material from each
+      store, a sky, `Import & paint`, saves the document and reloads with all three hosts aborted: the painted cell is
+      still `plugin-morematerials.ambientcg-materials-bricks001`, the sky is 1,847,207 characters of panorama, both palette
+      categories survive, and **no request reached a host** (`offlineAsks=0`). *Two honest limits:* Poly Haven serves
+      materials only (`kinds: ["material"]`), so the sky half is ambientCG's — the bullet's “from each” cannot mean a
+      Poly Haven sky; and the hosts are the suite's fixture domains through each store's real relay, not the unpublished
+      relays (FX07).
 - [ ] Provenance: the fields the editor actually carries for a material (`key`, `pluginId`, `serviceId`, `assetId`,
       `host`, `sourceUrl`, `finalUrl`, `title`, `format`, width/height, bytes, `importedAt`) and the sky equivalent;
       `tools/verify.mjs` re-fetches N records and fails on a mismatch; drift is reported (404, changed token, changed
