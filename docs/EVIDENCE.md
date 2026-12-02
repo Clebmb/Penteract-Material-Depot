@@ -1556,3 +1556,54 @@ changes present in the editor working tree but uncommitted there.
 **Limit.** The panel strings themselves live in `provider.json` and the editor's `PluginPanel.tsx`; the pass checked the
 claims *about* them (limits, diagnostics, consent lines) rather than re-reading every rendered sentence, and F35 stands as
 the known case where the panel's wording (“Import & paint”) promises more than the code does when a selection is lost.
+
+## FX16 — the closing chain, re-run (2026-12-02)
+
+The last bullet asks for the whole path once more, in one pass: catalogue build, contract tests, pack, install, one import
+per kind, one offline reload, one revoke. Run from inside the editor, where all four chain steps exist:
+
+```
+$ node .plugins/AmbientCG/tooling/chain.mjs
+[1/4] contract suite     … 80 passed
+[2/4] fixture drift      … 6 fixtures match
+[3/4] pack               … both archives, through the editor's packager
+[4/4] install-test       … tests/ambientcg-plugin.spec.ts
+PLUGIN_EVIDENCE archive=morematerials.ambientcg-0.1.0.penteract-plugin.zip consent=twoHosts purpose=shown
+                slots=materials+skyboxes refused=worded requestsBeforeAllow=0 requests=3 first=/v1/search
+  1 passed (44.8s)
+
+chain: 4 of 4 steps passed in 53 s
+```
+
+Step 4 installed the archive step 3 wrote (the `PLUGIN_ARCHIVE` seam), so the file the editor loaded is the file the chain
+packed, not a second build.
+
+**One import per kind, one offline reload** — the FX16 journey, re-run for this closing pass (**1 passed, 1.5 min**):
+
+```
+FX16_JOURNEY profile=clean installed=2 consents=3 approvals=3 buttons=material+sky skyEntry=straight-to-panel
+sources=2 scope=morematerials.polyhaven:materials painted=plugin-morematerials.ambientcg-materials-bricks001
+sky=1847207chars categories=Poly Haven+ambientCG
+downloads=ambientcg-materials,polyhaven-materials,ambientcg-skyboxes offlineAsks=0
+```
+
+That is a material from ambientCG, a material from Poly Haven, an ambientCG sky, a painted surface, a saved document and a
+reload with every host aborted (`offlineAsks=0`). Poly Haven declares `kinds: ["material"]`, so the sky half is ambientCG's;
+that is the store's shape, not a skipped step.
+
+**One revoke** — from the federation suite, re-run alone after a first full-suite pass reported a browser crash:
+
+```
+FX15_MIDMERGE both=24 ambient=12 poly=12 afterRevoke=ambient:24+poly:0 askedAfter=ambientcg-materials.fixture-plugins.com
+  2 passed (2.5m)
+```
+
+Poly Haven's host is revoked mid-merge: its twelve cards disappear, ambientCG's remain, and the only host asked again is
+ambientCG's. The second test in that run (`AMBIENTCG_FX13_PARTIAL failed="Poly Haven answered 500" retry=1-row
+stale=never-abandoned ambientCards=12 polyCards=12`) is the failure path, also green.
+
+**Honest note on the first federation pass.** Running all twelve federation tests in one process gave `11 passed, 1 failed`
+in 5.1 min: `a failing or stale source costs only its own row` died with `browserContext.newPage: Target crashed`, and the
+first test's early attempts hit `ERR_CONNECTION_REFUSED` at `127.0.0.1:5173` before the dev server finished booting. Both
+tests pass when re-run, so the crash is recorded as an environment failure (Chromium on this machine, twelve consecutive
+browser-heavy tests), not as a plugin defect — and it is not presented as a green full-suite run, because it was not one.

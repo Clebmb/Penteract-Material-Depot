@@ -24,8 +24,8 @@ an `importSkybox` action, and a federated cross-plugin search broker (U1–U10 b
 Plugin-Roadmap **PL13** (U1–U5) and **PL14** (U6–U10)). FX01 pins the exact build and says which of them it has.
 **Read first:** [PROMPT.md](PROMPT.md) — measured CORS map, shipped payload rules, evidence protocol. This file
 sequences the work.
-**Status:** **14 of 16 tasks done** (FX01–FX06, FX08–FX15 — 2026-12-02); **FX15 is done** (6 of 6 bullets); **FX16 is in progress** (4 of 6 bullets — the repository's own files, and the closing
-chain plus its CI, which now runs green on GitHub).
+**Status:** **14 of 16 tasks done** (FX01–FX06, FX08–FX15 — 2026-12-02); **FX15 is done** (6 of 6 bullets); **FX16 is in progress** (5 of 6 bullets — the repository's own files, the closing chain
+plus its CI (green on GitHub), the clean-profile journey, persisted provenance with a verifier, and the docs truth pass).
 FX14 closed with one stated gap: **7 of its 8 bullets** are done (palette grouping, multi-select, `Import & paint`, the
 first-run funnel, per-slot management, the measurements and **import size** — Poly Haven's 2K ships and refuses over-cap
 files by name, ambientCG stays 1K because it cannot know its JPEG size until streamed), while **per-asset scale (F28) is a
@@ -1134,8 +1134,22 @@ and the route actually used.
       and the token in it are re-fetched, not separately hashed); and “changed category” is not comparable from a stored
       record — the library stores the category an import was filed under, and the catalogue's own category is what the
       relay returns today, so a re-categorisation shows only as a different title/detail when a panel is opened.
-- [ ] Docs truth pass: every README/panel claim names a task, file or command; `docs/EVIDENCE.md` is chronological;
-      `docs/HANDOFF.md` states done/next/blocked/pinned build.
+- [x] Docs truth pass: every README/panel claim names a task, file or command; `docs/EVIDENCE.md` is chronological;
+      `docs/HANDOFF.md` states done/next/blocked/pinned build. **Done 2026-12-02** — eight README claims were checked
+      against the file that makes each true, and two were wrong: `npm run chain` was described as “contract suite, fixture
+      drift, both packs — no network” when the script runs four steps and steps 3–4 need an editor (it discovers the editor
+      root and skips with `[3/4] pack skipped: no editor checkout above this directory`), and the store credit line was
+      presented as part of the readme's own licence bullet as if the panel rendered it — it is declared in `provider.json`
+      and `ASSETS.md` and **not** rendered (F33), which the bullet now says. The FX16 journey spec was missing from the test
+      list, and the snapshot example hard-coded `2026-12-01`; both fixed. The verified numbers — 4,000,000 and 4,500,000
+      character ceilings (`src/editor/material-store.ts:43,53`), the `plugin-panel-ceiling` test id (`PluginPanel.tsx:729`),
+      and the relay's 30/minute, 256 entries, five minutes (`framework/src/relay.ts:100–102`) — were exact. `docs/EVIDENCE.md`
+      reads FX01 → FX16 with no section out of place (25 sections), and `docs/HANDOFF.md` is new: done (per-area table with
+      file and command), next (bullets 5–6 and the count), blocked (FX07 publish with no account or domain; pack/install
+      needing an editor checkout; F35 recorded, not fixed), and the pinned build (`penteract-editor` 0.1.0 at `17d97f4`,
+      Node 22, provenance changes present in the editor working tree but uncommitted there). *Limit:* the pass checked
+      claims *about* panel strings (limits, diagnostics, consent) rather than re-reading every rendered sentence, and F35
+      remains the case where the panel promises more than the code does.
 - [ ] Closing chain re-run: catalogue build, contract tests, pack, install, one import per kind, one offline reload,
       one revoke.
 
