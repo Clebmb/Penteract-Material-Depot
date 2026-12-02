@@ -1,0 +1,166 @@
+# Penteract Material Depot
+
+One depot for CC0 materials inside Penteract: **Get More Materials** opens a shelf whose sources are installable store
+plugins, and **All sources** fuses them into one ranked grid. Today the shelf carries [ambientCG](https://ambientcg.com)'s
+materials and skyboxes and [Poly Haven](https://polyhaven.com)'s textures; each store is its own plugin with its own host,
+consent prompt and request budget, so adding a third is an adapter rather than a fork.
+
+Pick a material and it becomes a palette entry you can paint with; pick a sky and it becomes the panorama your
+environment renders. No account, no tracking, and only the image you choose is downloaded.
+
+- Licence: **CC0 1.0** (`https://docs.ambientcg.com/license`). "Created using assets from ambientCG.com, CC0 1.0."
+- Two network hosts, one per kind — `ambientcg-materials.*` for materials, `ambientcg-skyboxes.*` for skies. The editor
+  allows one service per host, so the plugin declares two services on the one relay.
+- One relay (`relay/`) is a Cloudflare Worker: it holds a snapshot of the store's catalogue, answers search, detail,
+  previews and one image per asset, and is the only thing the editor ever talks to.
+
+## This repository
+
+This is the plugin's own repository — the sources, both catalogue snapshots, the relay, the docs and the tooling that
+packs and checks them. The one thing it does **not** contain is the browser suite: those specs live in Penteract's tree
+(`tests/ambientcg-*.spec.ts`, `tests/polyhaven-second-store.spec.ts`) and drive a running editor, so they run there, not
+here.
+
+```
+npm install
+npm run chain        # contract suite, fixture drift, both packs — no network
+npm test             # the same contract suite on its own
+npm run fixtures     # fail if a committed fixture drifted (npm run fixtures:update to accept)
+```
+
+`npm run chain` reports its last step as *skipped* in this checkout, with that reason: installing the archive needs the
+editor to install it into. Inside Penteract the same script runs it (`node .plugins/AmbientCG/tooling/chain.mjs`) and
+installs the archive the previous step packed.
+
+## What a person can do here, and the ceiling
+
+**The ceiling is real and is stated in the panel** (`plugin-panel-ceiling`):
+
+| Limit | Value | Where it comes from |
+| --- | --- | --- |
+| Results per page | **24** | the editor's `PLUGIN_SERVICE_DESCRIPTOR_LIMITS.pageSize`; the panel pages through the rest with **More** |
+| Filter choices per filter | **12** (the editor's cap); this store declares 12 categories for materials, 8 for skies | `PROVIDER_LIMITS.choices` |
+| Filter choices per store | a ready-made list in `provider.json` — every one is applied **server-side** as a query parameter | FX11 |
+| Tags on a card | 8, including the `snapshot YYYY-MM-DD` tag | `PLUGIN_SERVICE_DESCRIPTOR_LIMITS.tags` |
+| Material image | a 1K colour map, ≤ 4,000,000 data-URL characters (3 MB file) | `MATERIAL_TEXTURE_MAX_BYTES` |
+| Material library | 4,500,000 characters in total | `MATERIAL_LIBRARY_MAX_BYTES` |
+| Sky image | a 2:1 panorama, 1024–8192 px wide, ≤ 3 MB, ≤ 4,000,000 characters | `PLUGIN_SKYBOX_LIMITS` |
+
+**The catalogue is a snapshot, not a live index.** The relay reads the store once, keeps the result in memory for the life
+of the isolate, and stamps every card with the day it was read (`snapshot 2026-12-01`), so "17 night skies" means "17 in
+that day's catalogue". A search still asks the store for its own totals; the page of results comes back through the relay.
+
+**No true HDR.** ambientCG ships its skyboxes as `.hdr`/`.exr` as well as tone-mapped JPEG; this plugin serves the
+tone-mapped JPEG, so there is no HDR decode, no environment-lighting probe and no parallax. The panel says so on the
+consent screen before the host is allowed.
+
+## Two stores, one framework
+
+| Store | Plugin id | Kinds | Where |
+| --- | --- | --- | --- |
+| ambientCG | `morematerials.ambientcg` | materials and skyboxes | `providers/ambientcg/` |
+| Poly Haven | `morematerials.polyhaven` | materials only — no Poly Haven sky fits the editor | `providers/polyhaven/` |
+
+Each is an adapter plus a `provider.json`; the full comparison is [docs/ADAPTERS.md](docs/ADAPTERS.md). Poly Haven is the
+proof that the framework is not ambientCG-shaped: FX12 added it inside `providers/polyhaven/`, and the two changes it
+forced elsewhere are leaks it exposed, both recorded in the roadmap — the packer moved to `framework/tooling/pack.ts` (a
+second store would otherwise copy it), and `panelContributions` in `src/plugins/host.ts` now reads `all("panels")`,
+because both stores name their panel “materials” and the winner-takes-all lookup hid the first store's button.
+
+With both installed, **All sources** in the materials shelf asks each store once and fuses the answers into one grid
+(reciprocal rank fusion, `1/(60 + rank)`, with a page-1 seat for every store that answered). Each card is badged with the
+store that answered it, the rail carries that store's own count and the scope's total, and a shared category —
+`bricks`, which is ambientCG's `Bricks` and Poly Haven's `brick-block` — is translated back into each store's own
+parameter. Detail and import go to the owning store's service and host. The generator writes the shared `facet`/`neutral`
+pair onto every choice `provider.json` names, and each relay answers with per-value counts; a store that never declared
+the chosen value is asked without it and the rail says so in one sentence rather than showing an empty shelf.
+
+## Install, approve, and what this is not
+
+**Install.** Build the archive with the two commands in [Layout](#layout) (§*the archive is built by the editor's own
+packager*), then in Penteract: **Plugins → Discover → Add Plugin via Archive** and choose the `.penteract-plugin.zip`. The
+sheet lists every web address the plugin asks for, with the purpose sentence, and says nothing is fetched until a host is
+allowed. Install the second store the same way.
+
+**Approve.** **Plugins → Installed → Configure** on each plugin, then **Allow** beside each host: `ambientcg-materials.*`
+and `ambientcg-skyboxes.*` for ambientCG, `polyhaven-materials.*` for Poly Haven. Approval is per plugin and per host, in
+this browser only, and revoking one leaves the other alone. Nothing is fetched by installing.
+
+**Use.** **Materials → Get More Materials** opens the shelf: a row per store, or **All sources** for the fused grid. A
+material's card offers **Import** and **Import & paint**; a sky's **Import sky** turns the panorama into the sky in one
+undo step.
+
+**What this is not.** An independent, unofficial plugin. It is **not affiliated with, endorsed by or supported by**
+Penteract, ambientCG or Poly Haven; those names belong to their owners and appear here only to say where the assets come
+from. No asset is redistributed — see [ASSETS.md](ASSETS.md).
+
+**Licences.** The code in this repository is **MIT** ([LICENSE](LICENSE)). The assets it fetches are **CC0 1.0** from
+each store, with each store's terms, credit line and admission verdict in [ASSETS.md](ASSETS.md).
+
+## Privacy: what leaves the machine, and what the relay keeps
+
+This is the section FX15 asks for, and each claim below names the file that makes it true.
+
+**What leaves the machine, and only when you ask for it.** A search sends your query text to your store's relay
+(`/v1/search`); opening a result sends that asset's **id** (`/v1/assets/{id}`); importing sends the same id again through
+`/v1/assets/{id}/material.jpg` (or `sky.jpg`) for the one image you chose, and a preview is `/preview.png`. Nothing else
+travels: no world, no edits, no file names, no list of what you already imported.
+
+**What does not travel.** No account and no sign-in (there is none in the editor). No telemetry, analytics, crash
+reporting or "check for updates" ping: the plugin declares exactly two services, one host each, and the editor's fetcher
+refuses any host it did not declare (`src/plugins/fetcher.ts`, `PLUGIN_FETCH_HOSTS`). No cookies and no referrer: the
+service call is built with no credentials and no body, which `tests/plugin-fetcher-service.test.ts` pins. No local
+address or machine name either — the relay's rate-limit key is the connection address Cloudflare reports
+(`cf-connecting-ip`), used only to count a minute.
+
+**What the relay keeps.** Its own state is three in-memory things: a catalogue snapshot, a five-minute response cache
+(256 entries, keyed by host + path + query, thrown away with the isolate), and a one-minute counter per client. It writes
+**no log line of its own** — there is no `console.*` in `framework/src/relay.ts` — and its only counters are aggregates:
+`requests`, `searches`, `details`, `images`, `refused`, `rateLimited`, `cacheHits`, with no path, query or client
+recorded (`Relay.usage`'s own doc comment says so). What the hosting provider's edge records around it (IP, status,
+timing) is outside this code; nothing here adds to it.
+
+**The abuse limit.** 30 answers a minute per client address, refilled by the clock, then `429` with `retry-after` (`framework/src/relay.ts`). Bodies are also capped by size (2 MB JSON, 8 MB image, 3 MB sky, 512 KB preview)
+and the relay serves only the routes it defines: `/v1/search`, `/v1/assets/{id}`, the two image slots, the preview and
+`/v1/health`. The editor has its own, smaller budget of 30 requests a minute per host, shown in
+Diagnostics, so a person usually sees the editor's limit before the relay's.
+
+**Where your choices live.** Host approvals, the shelf's order and its default live in this browser's `localStorage`; the
+installed plugin packages live in IndexedDB. Both are local, both can be cleared by turning the plugin off or uninstalling
+it, and neither is sent anywhere. Running the `relay/` Worker at all is the one thing that publishes an address.
+
+## Layout
+
+```
+providers/<id>/        provider.json (the declaration), adapter.ts (store → cards), package.ts (build), icon.ts
+providers/polyhaven/   also relay.ts and dev.mjs, because its search is live rather than snapshotted
+framework/src/         catalogue, relay routes, image checks, zip, generator
+framework/tooling/     the packer both providers call
+relay/                 the Worker, its local shim (dev.mjs) and the 12-check script (e2e.mjs)
+```
+
+The archive is built by the editor's own packager, so the thing that is tested is the thing that ships:
+
+```
+cd .plugins/AmbientCG
+npx esbuild providers/ambientcg/package.ts --bundle --platform=node --format=esm --outfile=.cache/build/package.mjs
+node .cache/build/package.mjs --host <materials-host> --sky-host <skies-host>
+```
+
+## Tests
+
+The first line runs here (`npm test`); the browser specs below run in Penteract's checkout, from its root.
+
+```
+npx vitest run --root .plugins/AmbientCG                      # framework, adapter, generator, relay
+npx playwright test tests/ambientcg-plugin.spec.ts            # install, consent, slots
+npx playwright test tests/ambientcg-materials.spec.ts         # FX09: materials end to end + refusals
+npx playwright test tests/ambientcg-skyboxes.spec.ts          # FX10: skyboxes end to end + refusals
+npx playwright test tests/ambientcg-search.spec.ts            # FX11: filters, states, keyboard, ceiling, timings
+npx playwright test tests/polyhaven-second-store.spec.ts      # FX12: two stores side by side, separate approvals
+npx playwright test tests/ambientcg-federation.spec.ts        # FX13: one fused grid, counts, routing, failure, stale
+```
+
+The browser specs build the package, run the Worker locally (`relay/dev.mjs`) and proxy the two fixture hosts to it, so
+the bytes in the browser come from ambientCG through this relay. The published relay is FX07's open bullet: it needs a
+domain and credentials.

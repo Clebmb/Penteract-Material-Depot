@@ -1,0 +1,280 @@
+# Editor capabilities this plugin builds on — measured 2026-12-01
+
+FX01 of [ROADMAP.md](../ROADMAP.md). Every row is a claim, the command or file that proves it, and a verdict.
+A verdict of **present** means the capability exists in the pinned build; **absent** means it does not and the task
+that needs it is blocked; **drift** means the plan said something the build contradicts (each is a numbered finding
+below the table).
+
+**Pinned build.** `HEAD` = **`d99ea2b2249b976b287d36f810ae43e77b3b7092`** (2026-11-26 14:28:50 -0800,
+“Land the input, audio and server-build fixes with the lighting roadmap”), `package.json` version **`0.1.0`**, plus
+an **uncommitted working tree** that carries PL11.01–PL11.13 and PL13.01–PL13.05. Nothing in that phase is committed
+yet, so `git show d99ea2b` alone is *not* this build; the file:line citations below refer to the working tree.
+
+| # | Claim | Evidence | Verdict |
+| --- | --- | --- | --- |
+| 1 | A contribution kind can put a source on an editor browser | `src/plugins/manifest.ts:112–145` — **31** kinds, `"slots"` at `:144` | **present — U1** |
+| 2 | A slot carries a host-visible identity | `src/plugins/slots.ts:14–52` (`PLUGIN_BROWSE_SLOTS`, `source: { label, icon }`), `src/plugins/contributions.ts:357–394` | **present — U1** |
+| 3 | The shelf is host-owned and reads every owner | `src/plugins/host.ts:210–212` (`registry.all("slots")`), `src/plugins/shelf.ts:49–60`, host labels in `slots.ts:17–23` | **present — U1** |
+| 4a | The chooser says which host a source will call | `PluginShelfSource.host` (`src/plugins/shelf.ts`, FX03) resolved from the slot's panel → service → the manifest's declared host; row test id `plugin-shelf-host`, asserted in `tests/plugin-shelf.spec.ts` | **added in FX03** |
+| 4 | A material browser can show **Get More Materials** | `src/app/MaterialBrowser.tsx` `onGetMore`; six mounts: `QuickLibrary.tsx:202`, `PaintPanel.tsx:165`, `TerrainPanel.tsx:231`, `TerrainPanel.tsx:392`, `NewWorldDialog.tsx:230`, `App.tsx:3602` | **present — U2** |
+| 5 | A skybox browser exists | `src/app/SkyBrowser.tsx`; `EnvironmentPanel.tsx` panorama section renders it | **present — U3** |
+| 6 | A panel can import a sky | `src/plugins/panels.ts:26` — `["importMaterial","applyMaterial","importSkybox"]`; `src/plugins/actions.ts:429–433` sky caps | **present — U4** |
+| 7 | A panel can page results | `src/app/PluginPanel.tsx` page/generation pair + **More results**; `src/plugins/services.ts:20–28` (`pageSize: 24`) | **present — U5** |
+| 8 | A mounted panel searches more than one store | **a panel** still binds one descriptor/host (`src/app/PluginPanel.tsx:118–170`), but the **host** now brokered one query per source: `src/plugins/federation.ts` (`runFederatedSearch`, `fuseFederatedAnswers`, `rrfK: 60`, `timeoutMs: 8_000`, page-1 seat per source), `editor.openPluginFederatedSlot`, `src/app/PluginFederatedPanel.tsx` | **present — U6** |
+| 9 | Filters are neutral facets with counts | no `facet`/`neutral` anywhere under `src/plugins/` (only `src/app/catalog.ts:54`, an unrelated tag chip sorter); `panels.ts` filters are `{ id, label, param, choices }` | **absent — U7** |
+| 10 | An import can carry its store's category | `src/plugins/actions.ts:346` and `:360` hard-code `category: "Imported"` | **absent — U8** |
+| 11 | `tileUnits` can vary per asset | `src/plugins/services.ts:73` (one per descriptor), `:328–332` (validated once, 1–64) | **absent — U9** |
+| 12 | The panel imports several results at once | `PluginPanel` has one detail pane and one action at a time; no selection set in `src/app/PluginPanel.tsx` | **absent — U10** |
+| 13 | Import accepts one image, 64–4096 px, ≤ 8 MB | `src/plugins/actions.ts:22` (`PLUGIN_IMPORT_LIMITS`), `readPluginImageHeader` (magic bytes, no decode) | present |
+| 14 | A sky is LDR, 2:1 ± 2 %, 1024–8192 px wide, ≤ 3 MB, ≤ 4,000,000 chars | `src/plugins/actions.ts:429–433` (`PLUGIN_SKYBOX_LIMITS`, `chars: MAX_SKY_IMAGE_CHARS`) | present |
+| 15 | Panels are ≤ 4 filters × 12 choices × 4 actions, fields only id/title/subtitle/image/tags/detailUrl | `src/plugins/panels.ts:29–38`, `src/plugins/services.ts` field reader | present |
+| 16 | ambientCG's API is unreadable from a page | `GET /api/v3/assets` → `200`, `Content-Type: application/json`, **no** `Access-Control-Allow-Origin`; `OPTIONS` → `200` with **no** CORS headers | **relay required** |
+| 17 | ambientCG's CDN serves ZIPs and is CORS-open | `GET /get?file=…` → `302` → `acg-download.struffelproductions.com`, `200 application/zip`, `content-length: 10132372`, `access-control-allow-origin: http://127.0.0.1:5173`, `access-control-allow-credentials: true` | confirmed |
+| 18 | A material ZIP's colour map is a usable image | `Fabric087_1K-JPG.zip` → `Fabric087_1K-JPG_Color.jpg`, **1024×1024**, 1,443,273 bytes | confirmed |
+| 19 | An HDRI ZIP contains a ready tonemapped panorama | `NightEnvironmentHDRI011_1K.zip` → `NightEnvironmentHDRI011_1K_TONEMAPPED.jpg`, **1024×512 (2:1)**, 379,389 bytes | **confirmed — F5** |
+| 20 | Poly Haven is reachable from a panel | `api.polyhaven.com/assets?t=hdris` → `200`, `access-control-allow-origin: *`; `dl.polyhaven.org` tonemapped JPEG → `200 image/jpeg`, `access-control-allow-origin: *` | confirmed |
+| 21 | The catalogue size the plan assumed | `type=material` → `totalResults` **2,047**; `type=hdri` → `totalResults` **440** | **drift — F4** |
+
+## Findings (drift from the plan, in the order it matters)
+
+**F1 — `slots` shipped, and the kind list is 31, not 30.** `PLUGIN_CONTRIBUTION_KINDS`
+(`src/plugins/manifest.ts:112–145`) ends `… panels, inspectors, menus, toolwindows, slots`. §3's “30 kinds, none a
+slot” is the 2026-11-30 snapshot, not this build. **U1 and U2 are present**, so FX03 is not blocked.
+
+**F2 — three panel actions, not two.** `PLUGIN_PANEL_ACTIONS` is `importMaterial`, `applyMaterial`,
+**`importSkybox`** (`src/plugins/panels.ts:26`). **U4 is present**, so FX04 is not blocked.
+
+**F3 — paging shipped.** `PluginPanel` keeps a page/generation pair and offers **More results**; a descriptor
+without `search.page` never shows it (PL13.05, 2026-12-01). The plan's “page 1 only” limit is history; G12 and the
+brief's §5 already say so.
+
+**F4 — ambientCG's real type counts are 2,047 materials and 440 HDRIs, not “2,891” / “>130”.** The 2,891 figure was
+an unfiltered/earlier total; the answer measured today, with `include=downloads,maps,title`, is `totalResults`
+**2,047** for `type=material` and **440** for `type=hdri`. The panel's 24-per-page ceiling and “≥ 1 card per source”
+in `All sources` are unchanged by this; the merge just has two stores of very different size to balance.
+
+**F5 — ambientCG tone-maps HDRIs for us, at every resolution (measured 2026-12-01, FX06).** The 1K HDRI ZIP ships
+`*_TONEMAPPED.jpg` at **1024×512, 379,389 B**; the 2K ZIP ships **2048×1024, 1,135,326 B** inside 9,152,567 B
+(`DaySkyHDRI029A`). FX07's target — 2048×1024, ≤ 2.5 MB — is **already published by the store**, so the pipeline needs
+no tone-mapping operator, no HDR decode and no resize: the adapter extracts the 2K member and serves it. The `.exr` the
+same archive carries is never read. Nineteen other sampled skies are 2048×1024 at 440,793–2,030,502 B.
+
+**F6 — the colour map is a JPEG, not a PNG.** `*_Color.jpg` is 1024×1024 at 1.44 MB, already inside the editor's
+8 MB and 64–4096 px caps; the relay re-encodes only to reach the ≤ 2 MB aim. `Fabric087.png` in the same ZIP is a
+512×512 thumbnail, not the colour map — the extractor must match `_Color.` (or `_Color` + extension), never the bare
+`<id>.png`.
+
+**F7 — the CDN echoes the caller's origin, the API does not.** `access-control-allow-origin` on the CDN is the
+literal request `Origin` (not `*`) with `access-control-allow-credentials: true`, so the relay or any page can read
+it, credentials must stay off, and a cache key that ignores `Origin` will serve one origin's header to another — the
+relay must send its own `Access-Control-Allow-Origin: *` rather than pass the CDN's through.
+
+**F8 — Poly Haven's tonemapped JPEG is 21 MB at full size.** `dl.polyhaven.org/…/Tonemapped JPG/aarfontein_dawn.jpg`
+is `image/jpeg`, 21,171,164 bytes. CORS is `*` on both the API and the CDN, so a second store needs no relay for
+*search*, but a sky still needs a downscale to reach the editor's 3 MB / 4,000,000-character sky caps. FX12 records
+that as the adapter's job (a size transform), not a framework change.
+
+**F9 — U6 is present; U7/U8/U9/U10 are absent.** **Corrected 2026-12-01:** this file first said the broker was
+missing because the check looked only at `PluginPanel` (which still binds one descriptor). `src/plugins/federation.ts`
+is PL14.01 — one request per source under that plugin's own policy and 30/min bucket, an 8 s per-source abort,
+reciprocal rank fusion `1/(60+rank)`, a first-page seat for every answering source, and routing kept per card. What is
+still missing is the facet vocabulary: no `facet`/`neutral` field exists anywhere under `src/plugins/`
+(`src/app/catalog.ts:54` is an unrelated chip sorter); `category: "Imported"` is still hard-coded; `tileUnits` is
+still one value per service; there is still no multi-select. **FX13 is blocked on U7 only**; FX14's palette grouping,
+size and scale are blocked on U8/U9 and its multi-select on U10. Nothing in the plugin may fake any of them.
+
+**F9 corrected again 2026-12-02 (FX13):** **U7 is present.** `src/plugins/facets.ts` is PL14.02 (`federatedFacets`,
+`facetPlan`, `omittedFacetSentence`), `src/plugins/panels.ts` validates the optional `facet`/`neutral` on a choice, and
+`src/plugins/services.ts` reads `total`/`facets` from a search answer (`readServiceCounts`). FX13 is therefore not blocked.
+The U8/U9/U10 half of this finding was **not** re-checked here — FX14 owns that check, and its first step is to read
+`importServiceMaterial({ category, size })` and the descriptor's `download.sizes` rather than to trust this line.
+
+**F10 — all six material-browser mounts are present**, so FX03's “every mount” acceptance is testable now: Quick
+Library, Paint panel, both Terrain browsers, the inspector's Surface group and the New World dialog.
+
+**F11 — one declared host per panel, and the host list refuses duplicates.** A panel's `service` must name a
+manifest service id (`src/plugins/panels.ts`, `readPluginPanelDescriptor` → `service: declared.id`), the service
+descriptor's `id` must equal that name (`resolvePluginPanel` finds the descriptor by that id), and
+`src/plugins/manifest.ts` refuses two services on one host (“declare one entry per host”). **Consequence for this
+plugin:** a store with a materials slot and a skyboxes slot needs **two host names** for the one relay (same code,
+same certificate, one approval each). The framework generator refuses two kinds on one host by name, and the
+contract documents it. An editor change that let a panel name a *descriptor* would remove the second name; until
+then, do not fake it.
+
+**F12 — tag order is the editor's, not the author's.** `parsePluginManifest` canonicalises `tags` to its vocabulary
+order (`ui` before `utility`). The generator emits that order so the shipped file matches what the editor stores.
+
+**F13 — a card's image and link must be on a declared host.** `services.ts` resolves `image` and `detailUrl` against
+`https://${descriptor.host}` and refuses one on any other hostname (“points at …, which this plugin does not declare”),
+which drops the whole result. So a card cannot point at `ambientcg.com`: every link the adapter emits is a **relay**
+path (`/v1/assets/{id}/preview.png`). Because the colour map is 1.4–1.8 MB, the relay serves the store's 256 px PNG
+as the card image instead (FX07; 82–137 KB per card).
+
+**F14 — the relay must route by host, not by path.** One adapter answers two kinds, and both panels would call
+`/v1/search` on their own declared host; a path-keyed relay could only ever answer the materials panel. `createRelay`
+now keys its providers by **hostname** and passes `kind` into `search`, and a materials host asked for `sky.jpg`
+answers 404 with a sentence.
+
+**F15 — the relay fits in a Worker with no storage binding.** Both catalogues plus the adapter and the framework gzip
+to **135,334 B** (a 2,121,084 B bundle), against a 1 MB free-plan upload limit. So the snapshot ships inside the Worker:
+no KV, no R2, no second request on a cold start. Measured 2026-12-01.
+
+**F16 — no image encoder is needed anywhere.** The store's colour maps are already 1024 px and 455,982–1,802,188 B
+(five categories through the relay), inside the editor's 4096 px / 8 MB caps; its cards' 256 px PNGs are 82–137 KB; and
+the 2K sky panorama is 2048×1024 (F5). The relay therefore serves the store's bytes unchanged, which also keeps a 2:1
+map's aspect ratio. **FX09 measured the limit that overrides this for materials: F23.**
+
+**F17 — a store saying “no such asset” is a 404, not a 502.** The first end-to-end run answered 502 with “ambientCG
+has no asset …” for a mistyped id on an image route, blaming the store for the caller's typo. `ProviderNotFound` is now
+a typed error and `/v1/assets/{id}/{file}` answers 404 with that sentence; the contract suite covers it.
+
+**F18 — a manifest may not declare a reserved host.** The editor refuses service hosts under `localhost`, `local`,
+`internal`, `home.arpa`, `test`, `invalid` and `example`. A package cannot ship `.example` placeholder names, so a
+package build has to be told the real domain (`--host`), and no installable archive can exist before that decision. It
+is the same blocker FX07's deploy has, arriving one task earlier than expected. Measured 2026-12-01.
+
+**F19 — a service purpose is 1–140 characters.** The generator mirrored 200, so it produced manifests the editor refused
+(“purpose must be 1–140 characters on one line”). FX05's acceptance read the manifest parsers but never packaged, and
+that gap is exactly the size of this bug.
+
+**F20 — `plugin.json` belongs to the packager.** `packagePlugin` writes it from the manifest and refuses it as supplied
+content, so the folder an author reads and the archive an editor installs differ by that one file.
+
+**F21 — the CLI was missing `slots`.** `scripts/lib/plugin-source.mjs` listed every contribution kind except `slots`
+(PL13.01 added it editor-side), so `plugin:pack` refused a v2 package that puts a source in the editor's browsers. With
+it added, the CLI packs this package (8,829 B, 9 entries) — the roadmap's “re-measure, do not repeat it” turned up a real
+mismatch rather than stale history.
+
+**F22 — 12 curated categories cover 58% of the materials.** The store has 95 material categories; the panel lists 12 of
+them (the ones people look for), which hold 1,192 of 2,047 assets. The other 854 are still reachable by text query, but
+a category filter alone hides more than a third of the store, which is worth knowing before anyone reads a facet's count
+as the store's size.
+
+**F23 — the material library stores 1,172 KB per image, so a big share of ambientCG could not import (fixed in the
+editor).** The library refused an imported texture whose stored data URL exceeded `MATERIAL_TEXTURE_MAX_BYTES`
+(1,200,000 B; the sentence said 1,172 KB). Base64 costs a third, so the picture had to be under ~879 KB, and the measured
+1K colour maps run 456 KB–1.80 MB: `Bricks113A` (1,434 KB stored) was refused, `Metal049A` (456 KB) imported. **This
+retired F16 for materials** — the editor's *texture* caps (4096 px, 8 MB) were not the operative ones. **Resolved
+2026-12-01 in the editor, not the plugin:** `MATERIAL_TEXTURE_MAX_BYTES` is now 4 MB per image (so a ~3 MB file, exposed
+as `MATERIAL_TEXTURE_MAX_FILE_BYTES`), and the whole library has its own budget, `MATERIAL_LIBRARY_MAX_BYTES` = 4.4 MB —
+the two checks shared one constant before, which refused a second real-sized import as if it were one oversized image.
+`Bricks113A` now imports: 1,101,164 B, 1024×1024 JPEG, twice in one run.
+
+**F29 — the annotation cap and the library budget disagreed, so a 1.80 MB texture was stored and then threw (fixed
+2026-12-02).** F23 raised `MATERIAL_TEXTURE_MAX_BYTES` to 4,000,000, but `MATERIAL_TEXTURE_MAX_CHARS` — the same budget
+applied at `validateMaterialAsset`, which `registerPluginMaterial` calls — stayed at 1,600,000. An import of
+1.6–4.0 M characters passed `readImportRecord`, was written to `imported`, and then threw “Material albedo needs an image
+URL.” from the palette registration: no row, no sentence, and the panel stuck on “Import…”. Measured in
+`tests/ambientcg-federation.spec.ts` with `PaintedWood001` at 1K (1,802,188 B → 2,403,000 characters) — one of the
+assets F23's fix was meant to allow. **Resolved:** one number, `MATERIAL_TEXTURE_MAX_CHARS = 4_000_000`, and
+`readImportRecord` refuses an over-budget texture by sentence *before* storing it
+(“That texture needs 2,347 KB of text as a data URL; a material stores at most 3,907 KB…”). The same texture now imports
+through the panel at 1024×1024.
+
+**F30 — 2K is offered only by the store that knows its file size, and refused by name elsewhere.** Both stores serve 2048² colour maps,
+and both were tempting for the import-size selector. Measured 2026-12-02 through each relay, ten ambientCG materials:
+`Bricks002` 2,232,340 B, `Rock002` 2,923,476 B, `Rock001` 3,211,684 B, `Bricks001` 3,404,543 B, `Metal001` 3,683,327 B,
+`Metal002` 4,314,757 B, `Fabric002` 4,541,508 B, `Fabric001` 4,566,198 B, `PaintedWood001` 7,180,458 B,
+`PaintedWood002` 7,599,267 B (all 2048×2048 JPEG); Poly Haven's `church_bricks_02` 2,772,609 B. The stored form is a data
+URL, so base64's third applies against a 4,000,000-character per-image budget: only `Bricks002` and `Rock002` fit, and a
+single one of those consumes 74–98% of the 4.4 MB whole-library budget.
+
+The difference between the stores is *when the size is known*.
+
+- **Poly Haven lists it.** `/files/<id>` carries `size` for every resolution, so the adapter can serve the 2Ks that fit and
+  refuse the rest with their own number **before fetching a byte**. Measured across six textures: 2,772,609 B
+  (`church_bricks_02`), 3,169,072 B (`red_brick`), 4,337,453 B (`brick_wall_006`), 1,066,112 B (`stone_brick_wall_001`),
+  4,155,985 B (`factory_brick`), 3,392,093 B (`medieval_red_brick`) — 2 of 6 fit. `MAX_IMAGE_BYTES` is now the storable
+  2,999,982 B (`floor((4,000,000 - 23) * 3 / 4)`, the data-URL prefix included) rather than the old 4 MB file budget, whose
+  sentence promised room the library does not have; the descriptor declares `["1K", "2K"]` (F30 fixed 2026-12-02).
+- **ambientCG does not.** Its `/api/v3/assets` download entries give the **ZIP** size (10–20 MB for a 2K material), not the
+  `_Color` member's, so the adapter could only discover an over-cap 2K after ranging the member. Offering 2K there would be
+  an option that fails after a download, so its descriptor stays `["1K"]` and no selector renders for it — a documented
+  limit rather than a dead control. It closes when a relay can re-encode/downscale or the library budget grows.
+
+Refusals reach the person because of **F25's fix**: the fetcher repeats a small JSON error body's `error` sentence instead
+of naming the status alone.
+
+**F27 — Esc closes a plugin panel but focus cannot return to the button that opened it.** Opening a panel clears
+`pluginBrowser` (`openPluginPanel`), so the row's “open panel” button is unmounted by the time the panel closes;
+`closePluginPanel` finds its stored opener disconnected and the editor's fallback focuses the canvas. Keyboard users lose
+their place in the browser list rather than returning to it. Measured 2026-12-01 in `tests/ambientcg-search.spec.ts`
+(`focus=CANVAS`).
+
+**F26 — a service's purpose is shown only on the panel's consent screen.** The panel states its limit where the host is
+introduced (before Allow) and nowhere afterwards, so a person who taps Allow without reading loses the sentence. It is the
+right moment and the only one the editor has today: `PluginPanel` renders `manifest.services[…].purpose` inside the
+consent block. Measured 2026-12-01 while placing FX10's LDR statement.
+
+**F25 — the panel names a refusal by HTTP status, not by the relay's sentence.** A 404 whose body says “ambientCG has no
+colour map for …” reaches the person as “answered 404 Not Found”. That is the editor's reporting, not the plugin's, and
+for ambientCG the case cannot arise (2,046 of 2,047 materials have a colour map, and the builder's extractor matches one
+for every sampled asset), but a store that *does* have assets without the needed map cannot explain which. Measured
+2026-12-01 with a scripted 404.
+
+**F24 — a stored data URL is requested as a page path, twice.** After a ~900 KB JPEG import, the editor console shows two
+`431 Request Header Fields Too Large` for `http://127.0.0.1:5173/ata:image/jpeg;base64,…` — the leading `d` is eaten,
+so something resolves the data URL relative to the page origin. It does not affect the import, the palette or an offline
+reload, and it is not in this plugin's code; it is recorded here rather than silent, and filtered (logged, not asserted)
+in `tests/ambientcg-materials.spec.ts`.
+
+
+## Blocked, with the exact missing item
+
+| Task | Blocked on | Missing item |
+| --- | --- | --- |
+| FX13 — federated `All sources` | **U7** (U6 shipped) | A filter choice that carries `facet`/`neutral`, and search answers that carry `total`/`facets`; without them one merged grid cannot narrow two stores on the same value |
+| FX14 — palette grouping, size, scale, multi-select | **U8, U9, U10** | `importMaterial` accepting a category; per-asset `tileUnits` and `{size}` in `download.path`; a multi-item import |
+| FX12 — second store | nothing editor-side | Poly Haven probe passes (F8); the adapter itself is the task |
+
+FX01's own “if U1–U4 are absent, mark FX03/FX04 blocked and stop” clause is **not** taken: U1–U5 are present, so the
+plan continues at FX02.
+
+**F31 — Poly Haven spells the colour map two ways, so the adapter refused most of the catalogue (fixed 2026-12-02).**
+`pickDiff` looked only for `diff_png`, but `/files/<id>` keys the colour map as `diff_png` on textures listed recently and
+`Diffuse` on the older ones (both a map of resolutions, each with `jpg`/`png`/`exr`). Measured live: `red_brick`,
+`stone_brick_wall_001`, `red_bricks_04`, `brick_wall_006`, `factory_brick` and `medieval_red_brick` all answered 502
+“Poly Haven lists no colour map (`diff_png`) for this texture”, while `church_bricks_02` worked — so every earlier test
+that passed had picked one of the newer textures. **Resolved:** the adapter accepts either key, preferring `diff_png` when
+both exist; the refusal names both spellings; the same six textures now answer 200 (766,044 / 259,947 / 283,965 /
+1,107,155 / 1,018,112 / 872,053 B). This is the failure mode to expect from a store: a key that exists for some assets
+and not others, invisible until a batch meets a second asset.
+
+**F32 — an imported material cannot be removed, so “undo per import” has no action behind it.** No
+`unregisterPluginMaterial` or `removeImport` caller exists in `src/app` or `src/editor/editor.ts`: `unregisterPluginMaterial`
+is exported and the store knows how to `hideImportsOf`, but nothing in the UI reaches them, so a palette row added by
+import stays until the library is cleared. Recorded while ticking FX14's multi-select bullet, whose wording includes undo;
+the batch itself is atomic per item, which is the part the plugin can promise.
+
+**F33 — a store's credit line is declared but not rendered anywhere in the product (found 2026-12-02).** Both
+`provider.json` files carry `licence.credit` (ambientCG: “Created using assets from ambientCG.com, CC0 1.0.”; Poly Haven:
+“Textures from Poly Haven, CC0.”), and `providers/polyhaven/LICENCE.md` says the plugin credits the store “in `NOTICE.txt`
+and on the panel's consent screen”.
+
+Checked during FX16's repository work, and **corrected once**: the first version of this finding said no `NOTICE.txt`
+exists. It does — the **editor's** packager writes it (`PLUGIN_NOTICE` in the host's `src/plugins/package.ts`), the real
+archive contains it (690 bytes for ambientCG), and `providers/ambientcg/package.test.ts` asserts it. What it contains is
+the manifest fields, the file inventory and the capability notes: licence **id**, not credit. `licence.credit` itself is
+read by nothing — `framework/src/generate.ts:102` writes only `license: provider.licence.id` — and the consent screen shows
+only each service's `purpose` sentence.
+
+CC0 needs no attribution, so nothing is broken legally; the gap is that the sentence Poly Haven's own notes promise is
+not on screen. The plugin cannot fix it from its own side, because the NOTICE is the editor's file: the honest routes are
+a `credit`/`notice` field the packager would render from the manifest, or putting the credit where the plugin does own
+the text (a panel subtitle or a tag). Until one of those exists, `ASSETS.md` states which surface carries what rather than
+repeating the claim.
+
+**F34 — the catalogue builder promised `Retry-After` and only backed off exponentially (found and fixed 2026-12-02).**
+`framework/src/catalogue.ts` opens with “(1 request/second, honour `Retry-After`, exponential backoff, a descriptive
+User-Agent)”, and FX16's CI bullet repeats the promise. The limiter and the `User-Agent` were real; `withRetry` was not —
+it slept `backoffMs * 2 ** attempt` and never looked at a response. So a store answering `429` with `Retry-After: 30` would
+have been asked again in 500 ms, which is exactly the behaviour the sentence denies.
+
+Fixed where the header exists: `providers/ambientcg/build.ts` reads `retry-after` on a non-2xx answer, attaches it to the
+thrown error as `retryAfterMs` (capped at 60 s so a hostile value cannot stall the build), and `withRetry` waits that
+number instead of the backoff, falling back to the backoff when there is none. `withRetry` also gained an injectable
+`sleep` so the wait is provable without spending it: the new test asserts `[7]` for a `Retry-After: 0.007 s` error and
+`[7, 500]` for a plain failure, and the plugin suite is **75 passed**.
+
+The poly relay's own 429 path was unaffected (it answers the editor, not a builder). The remaining honesty note: nothing
+here proves the store *sends* `Retry-After` — only that we now honour it when it does.

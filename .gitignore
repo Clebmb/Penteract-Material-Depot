@@ -1,0 +1,11 @@
+# Build output and caches — every one of these is regenerated (`node tooling/chain.mjs`, the catalogue builder, a test run).
+.cache/
+node_modules/
+test-results/
+playwright-report/
+
+# Local environment. Nothing here is needed to build or test the plugin, and nothing secret may be committed.
+.env
+.env.*
+.dev.vars
+*.log

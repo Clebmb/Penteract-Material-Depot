@@ -1,0 +1,10 @@
+{
+  "name": "ambientcg-materials-framework",
+  "private": true,
+  "type": "module",
+  "description": "Provider-neutral adapter contract, relay, catalogue kit and plugin generator for the AmbientCG Materials plugin.",
+  "scripts": {
+    "check": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  }
+}

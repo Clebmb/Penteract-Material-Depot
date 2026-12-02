@@ -1,0 +1,30 @@
+{
+  "format": "penteract-plugin",
+  "manifestVersion": 2,
+  "id": "morematerials.polyhaven",
+  "name": "Poly Haven Materials",
+  "version": "0.1.0",
+  "summary": "Search Poly Haven Materials inside Penteract and use what you pick.",
+  "author": {
+    "name": "Poly Haven Materials"
+  },
+  "license": "CC0-1.0",
+  "icon": "icons/icon.png",
+  "tags": [
+    "ui",
+    "utility"
+  ],
+  "services": [
+    {
+      "id": "materials",
+      "host": "polyhaven-materials.fixture-plugins.com",
+      "label": "Poly Haven Materials",
+      "purpose": "Search Poly Haven's CC0 textures and fetch the colour map you choose. No account and no tracking."
+    }
+  ],
+  "contributes": {
+    "services": "services/",
+    "panels": "panels/",
+    "slots": "slots/"
+  }
+}

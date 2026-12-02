@@ -1,0 +1,89 @@
+{
+  "id": "morematerials.polyhaven",
+  "label": "Poly Haven Materials",
+  "homepage": "https://polyhaven.com",
+  "licence": {
+    "id": "CC0-1.0",
+    "url": "https://polyhaven.com/license",
+    "credit": "Assets from Poly Haven (polyhaven.com), CC0 1.0."
+  },
+  "source": {
+    "label": "Poly Haven"
+  },
+  "kinds": ["material"],
+  "sizes": ["1K", "2K"],
+  "facets": {
+    "category": [
+      { "neutral": "bricks", "value": "brick-block" },
+      { "neutral": "stone", "value": "stone" },
+      { "neutral": "ground", "value": "ground-terrain" },
+      { "neutral": "wood", "value": "wood" },
+      { "neutral": "concrete", "value": "concrete" },
+      { "neutral": "textiles", "value": "textiles-leather" },
+      { "neutral": "ceramic", "value": "ceramic" },
+      { "neutral": "metal", "value": "metal" },
+      { "neutral": "asphalt", "value": "asphalt-bitumen" },
+      { "neutral": "plastic", "value": "plastic-rubber" },
+      { "neutral": "organic", "value": "organic" },
+      { "neutral": "paper", "value": "paper-card" }
+    ],
+    "sort": [
+      { "neutral": "popular", "value": "popular" },
+      { "neutral": "latest", "value": "latest" }
+    ]
+  },
+  "relay": {
+    "host": "polyhaven-materials.penteract.example",
+    "label": "Poly Haven Materials",
+    "purpose": "Search Poly Haven's CC0 textures and fetch the colour map you choose. No account and no tracking."
+  },
+  "panels": {
+    "material": {
+      "title": "Poly Haven textures",
+      "search": {
+        "label": "Search textures",
+        "placeholder": "brick, wood, fabric…"
+      },
+      "filters": [
+        {
+          "id": "category",
+          "label": "Category",
+          "param": "category",
+          "choices": [
+            { "value": "brick-block", "label": "Brick & block" },
+            { "value": "stone", "label": "Stone" },
+            { "value": "ground-terrain", "label": "Ground & terrain" },
+            { "value": "wood", "label": "Wood" },
+            { "value": "concrete", "label": "Concrete" },
+            { "value": "textiles-leather", "label": "Textiles & leather" },
+            { "value": "ceramic", "label": "Ceramic" },
+            { "value": "metal", "label": "Metal" },
+            { "value": "asphalt-bitumen", "label": "Asphalt & bitumen" },
+            { "value": "plastic-rubber", "label": "Plastic & rubber" },
+            { "value": "organic", "label": "Organic" },
+            { "value": "paper-card", "label": "Paper & card" }
+          ]
+        },
+        {
+          "id": "sort",
+          "label": "Order",
+          "param": "sort",
+          "choices": [
+            { "value": "popular", "label": "Most downloaded" },
+            { "value": "latest", "label": "Newest first" }
+          ]
+        }
+      ]
+    }
+  },
+  "actions": {
+    "material": ["importMaterial", "applyMaterial"]
+  },
+  "tileUnits": 4,
+  "store": {
+    "api": "https://api.polyhaven.com",
+    "cdn": "https://dl.polyhaven.com",
+    "licenceUrl": "https://polyhaven.com/license",
+    "attribution": "Assets from Poly Haven (polyhaven.com), CC0 1.0."
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "extends": "../framework/tsconfig.json",
+  "compilerOptions": {
+    "resolveJsonModule": true
+  },
+  "include": ["src"]
+}

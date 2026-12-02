@@ -1,0 +1,23 @@
+{
+  "name": "penteract-material-depot",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Penteract Material Depot: the ambientCG and Poly Haven plugin sources, their catalogue snapshots, the relay and the tooling that packs and checks them.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run --root .",
+    "typecheck": "tsc --noEmit -p providers/tsconfig.json",
+    "pack:ambientcg": "node tooling/chain.mjs --skip-e2e",
+    "chain": "node tooling/chain.mjs",
+    "fixtures": "node tooling/fixture-digests.mjs",
+    "fixtures:update": "node tooling/fixture-digests.mjs --update",
+    "catalogue:refresh": "node tooling/catalogue-refresh.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3",
+    "vitest": "^5.0.4"
+  }
+}

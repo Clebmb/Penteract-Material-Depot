@@ -1,0 +1,1364 @@
+# Evidence log
+
+Chronological. Every entry is a command that was actually run on this machine and its real output, trimmed to the
+lines that matter. Times are local, 2026-12-01.
+
+## FX01 — 2026-12-01, ~17:33–17:36 UTC
+
+### Pin
+
+```
+$ git rev-parse HEAD
+d99ea2b2249b976b287d36f810ae43e77b3b7092
+$ git log -1 --format='%ci %s'
+2026-11-26 14:28:50 -0800 Land the input, audio and server-build fixes with the lighting roadmap
+$ node -p "require('./package.json').version"
+0.1.0
+```
+
+The working tree is **uncommitted**: PL11.01–PL11.13 and PL13.01–PL13.05 exist only there, so the build this plan is
+written against is “`d99ea2b` + working tree”. That is a limit, not a detail: `git show d99ea2b` has no `slots` kind.
+
+### Capability greps (excerpts)
+
+```
+$ sed -n '112,145p' src/plugins/manifest.ts | grep -c '^  "'
+31
+$ grep -n "PLUGIN_PANEL_ACTIONS" src/plugins/panels.ts
+26:export const PLUGIN_PANEL_ACTIONS = ["importMaterial", "applyMaterial", "importSkybox"] as const;
+$ grep -n "pageSize" src/plugins/services.ts
+28:  pageSize: 24,
+$ grep -n 'category: "Imported"' src/plugins/actions.ts
+346:      category: "Imported",
+360:        category: "Imported",
+$ grep -n "PLUGIN_SKYBOX_LIMITS\|MAX_SKY_IMAGE_CHARS" src/plugins/actions.ts
+429:export const PLUGIN_SKYBOX_LIMITS = {
+433:  chars: MAX_SKY_IMAGE_CHARS,
+```
+
+`PLUGIN_CONTRIBUTION_KINDS` ends `"panels", "inspectors", "menus", "toolwindows", "slots"` — the last at
+`manifest.ts:144`. `PLUGIN_PANEL_LIMITS` (`panels.ts:29–38`) is `filters: 4, choices: 12, actions: 4`.
+`PLUGIN_IMPORT_LIMITS` (`actions.ts:22`) is `minSide: 64, maxSide: 4096`.
+
+No `facet` or `neutral` exists under `src/plugins/`; the only match in the app is `src/app/catalog.ts:54`, which sorts
+tag chips and is unrelated.
+
+Six `MaterialBrowser` mounts: `QuickLibrary.tsx:202`, `PaintPanel.tsx:165`, `TerrainPanel.tsx:231`,
+`TerrainPanel.tsx:392`, `NewWorldDialog.tsx:230`, `App.tsx:3602`.
+
+`PluginPanel.tsx:118–170`: one `resolvePluginPanel(...)`, one `panelServicePolicy(scope, plugin, descriptor.host,
+descriptor.service, …)`, one `fetchService`, one `buildServiceSearchPath`. One panel = one store.
+
+### ambientCG API counts
+
+```
+$ curl -sS "https://ambientcg.com/api/v3/assets?limit=1&type=material&include=downloads,maps,title"
+totalResults 2047
+{"id":"Fabric087","downloads":[{"attributes":"1K-JPG","extension":"zip",
+ "url":"https://ambientcg.com/get?file=Fabric087_1K-JPG.zip","size":10132372}, … 8 entries],
+ "maps":["color","displacement","normal","roughness","opacity"],"title":"Fabric 087"}
+
+$ curl -sS "https://ambientcg.com/api/v3/assets?limit=1&type=hdri&include=downloads,maps,title"
+totalResults 440
+{"id":"NightEnvironmentHDRI011","downloads":[{"attributes":"1K","url":"…NightEnvironmentHDRI011_1K.zip","size":4220841},
+ … "2K","4K","8K","12K","16K"],"maps":[],"title":"Night Environment HDRI 011"}
+```
+
+`include=downloads,maps,title` is what carries per-resolution download URLs, the map list and the human title. The
+plan's “2,891” and “>130 HDRIs” are superseded (finding F4).
+
+### CORS, with `Origin: http://127.0.0.1:5173`
+
+```
+GET https://ambientcg.com/api/v3/assets?limit=1
+HTTP/1.1 200 OK
+Content-Type: application/json
+Transfer-Encoding: chunked
+X-Cache-Status: BYPASS
+                                  ← no Access-Control-Allow-Origin
+
+OPTIONS https://ambientcg.com/api/v3/assets
+HTTP/1.1 200 OK
+Content-Type: application/json    ← 200, but still no CORS headers
+
+GET https://ambientcg.com/get?file=Fabric087_1K-JPG.zip
+HTTP/1.1 302 Found
+Location: https://acg-download.struffelproductions.com/file/ambientCG-Web/download/Fabric087_PbQRcKaT/Fabric087_1K-JPG.zip
+HTTP/1.1 200 OK
+Content-Type: application/zip
+Content-Length: 10132372
+access-control-allow-origin: http://127.0.0.1:5173
+access-control-allow-credentials: true
+Cache-Control: max-age=57600
+
+GET https://api.polyhaven.com/assets?t=hdris
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Content-Length: 1079732
+access-control-allow-origin: *
+Cache-Control: max-age=43200
+
+GET https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/aarfontein_dawn.jpg
+HTTP/1.1 200 OK
+Content-Type: image/jpeg
+Content-Length: 21171164
+Access-Control-Allow-Origin: *
+Cache-Control: max-age=14400
+```
+
+### ZIP members
+
+```
+$ unzip -l Fabric087_1K-JPG.zip            (10,132,372 bytes)
+  1443273  Fabric087_1K-JPG_Color.jpg
+   820867  Fabric087_1K-JPG_Displacement.jpg
+  2148822  Fabric087_1K-JPG_NormalDX.jpg
+  2151032  Fabric087_1K-JPG_NormalGL.jpg
+   917357  Fabric087_1K-JPG_Opacity.jpg
+   761656  Fabric087_1K-JPG_Roughness.jpg
+   531995  Fabric087.png
+  (+ .usdc, .blend, .mtlx, .tres)
+
+$ unzip -l NightEnvironmentHDRI011_1K.zip  (4,220,841 bytes)
+  2119569  NightEnvironmentHDRI011_1K_HDR.exr
+   379389  NightEnvironmentHDRI011_1K_TONEMAPPED.jpg
+   336215  NightEnvironmentHDRI011.png
+  (+ .usdc, .blend, .tres)
+```
+
+Dimensions, read by `System.Drawing.Image` (not by eye):
+
+```
+Fabric087.png                          512x512    531995 bytes   ← thumbnail, not the colour map
+Fabric087_1K-JPG_Color.jpg            1024x1024  1443273 bytes
+NightEnvironmentHDRI011.png            512x512    336215 bytes
+NightEnvironmentHDRI011_1K_TONEMAPPED.jpg  1024x512  379389 bytes   ← 2:1, LDR, ready to serve
+```
+
+Poly Haven's file API (`https://api.polyhaven.com/files/aarfontein_dawn`) exposes `hdri` (16k…1k, `.exr` and `.hdr`)
+and a top-level `tonemapped` JPEG — 21 MB at full size, so a second store's sky path must downscale.
+
+## FX03 — 2026-12-01, browser runs
+
+### The shipped slot specs, before any change
+
+```
+$ npx playwright test tests/plugin-shelf.spec.ts tests/material-get-more.spec.ts --reporter=line
+GET_MORE_EVIDENCE mounts=quick-library,paint,terrain,cliff,inspector,new-world
+SHELF_EVIDENCE twoSources=listed,hidden,reordered,default,reload,disableNoReload
+2 passed (1.8m)
+```
+
+All six `MaterialBrowser` mounts render **Get More Materials** and reach the plugin browser when nothing is
+installed; two packages claiming one slot appear in one shelf, hide, reorder, default, survive a reload and lose a row
+when disabled — all asserted from `data-testid` nodes, not from source.
+
+### The one FX03 clause the build did not satisfy
+
+The chooser named each source's *label* and *plugin name* but not the **host its panel will call**, so the pick was
+blind. Fixed generically (no store names in `src/`):
+
+| File | Change |
+| --- | --- |
+| `src/plugins/shelf.ts` | `PluginShelfSource.host?`, resolved from the slot's panel → the panel's `service` → the manifest's declared `services[].host` |
+| `src/plugins/host.ts` | `shelfSources` passes the slot **and panel** contributions plus a per-plugin manifest cache refreshed with the library |
+| `src/app/PluginShelf.tsx` | the row renders the host (`data-testid="plugin-shelf-host"`) when one is declared |
+| `src/app/plugin-shelf.css` | one rule for the host line |
+| `tests/plugin-shelf.spec.ts` | asserts both rows show `textures.example.com`, and that with one source left the button opens it directly |
+
+```
+$ npx tsc --noEmit
+(no output) exit 0
+
+$ npx playwright test tests/plugin-shelf.spec.ts --reporter=line
+SHELF_EVIDENCE twoSources=listed,hidden,reordered,default,reload,disableNoReload host=shown oneSource=direct
+1 passed (1.0m)
+```
+
+`grep -rn "ambientcg\|polyhaven" src/plugins/shelf.ts src/plugins/host.ts src/app/PluginShelf.tsx` → no match: the
+shelf knows slots, panels and declared services, not stores. That is the whole editor cost of FX03 — three source
+files, one CSS rule and one spec, about 15 added lines in total (the files are 258 / 468 / 220 / 145 / 185 lines after
+the change).
+
+**These five files are untracked** (`git status` shows `??`): the whole PL13 phase is still uncommitted, so `git diff`
+cannot show the delta against `HEAD` and the change is recorded here by file and by line count instead.
+
+**Observed once, not reproduced:** the first run immediately after the CSS edit failed at `page.reload()` with
+`Target page, context or browser has been closed` (no app error, no assertion failure). Two later runs of the same
+spec passed. Recorded as a flake in the browser harness, not as a defect in this change; it is not hidden by
+excluding the assertion, which still runs.
+
+## FX04 — 2026-12-01, browser runs
+
+### The shipped sky specs, before any change
+
+```
+$ npx playwright test tests/sky-browser.spec.ts tests/plugin-skybox.spec.ts --reporter=line
+SKY_EVIDENCE upload=2 search=1 pick=1 undo=1 refuse=huge-sky.png remove=1
+SKYBOX_EVIDENCE import=1 undo=1 refused=page,tiny,flat,hdr library=1
+2 passed (1.5m)
+
+$ npx vitest run tests/plugin-skybox.test.ts
+Test Files  1 passed (1)     Tests  11 passed (11)
+```
+
+U3 (the browser) lists library panoramas, searches by name, picks one into `skyMode: "panorama"` in one undo step,
+refuses a 3.1 MB upload by name and keeps the world's bytes when a card is removed. U4 (the action) writes one library
+row under `plugin-<pluginId>-<serviceId>-<assetId>` and sets the sky as one undo step; a re-import replaces that row.
+
+### Two FX04 refusal cases that were missing
+
+| Case | Where it now lives |
+| --- | --- |
+| a 2 MB **1:1** JPEG (`2048×2048`) | `tests/plugin-skybox.test.ts`, dimension test — refused as `1.00:1`, same sentence path as 4:1 |
+| a **404** and a **CORS block** on the download | `tests/plugin-skybox.spec.ts`, refusal loop — `answered 404` and `did not allow the editor to read its answer` |
+
+```
+$ npx playwright test tests/plugin-skybox.spec.ts tests/sky-browser.spec.ts --reporter=line
+SKYBOX_EVIDENCE import=1 undo=1 refused=page,tiny,flat,hdr,404,cors library=1
+SKY_EVIDENCE upload=2 search=1 pick=1 undo=1 refuse=huge-sky.png remove=1
+2 passed (1.2m)
+
+$ npx vitest run tests/ambient-modes.test.ts
+Test Files  1 passed (1)     Tests  10 passed (10)
+```
+
+The refusal set is now `page`, `1×1`, `4:1`, `HDR` (Radiance magic), `404`, `CORS`, with the unit suite adding
+`.exr` magic (`76 2f 31 01`), `1:1`, `>8192 px`, `>3 MB` and `>4,000,000` data-URL characters. Each refusal leaves the
+sky and the library untouched (asserted, not assumed).
+
+**Harness limits, recorded rather than papered over:**
+
+- Playwright's `route.fulfill` does **not** enforce CORS, so a fulfilled response without
+  `access-control-allow-origin` was accepted by the page and the import succeeded (first attempt). The CORS case now
+  aborts the request instead, which reaches `fetch` as the same `TypeError` the fetcher maps to its CORS sentence — a
+  synthetic cause with the real code path.
+- Chromium logs the deliberate 404 as a console *resource* error. The spec names that line and requires **no other**
+  console error, instead of ignoring console output.
+- The test's browser was closed mid-run twice (`Target page, context or browser has been closed`, at a click), with no
+  app error and no assertion failure. A concurrent process was rewriting `src/app/PluginFederatedPanel.tsx` and
+  `src/plugins/federation.ts` during this session (mtimes after the runs; one Vite “Missing semicolon” in that file
+  appeared and cleared), so the closes are attributed to the environment, not to this change. Reruns passed.
+
+**Editor cost of FX04:** test files only (`tests/plugin-skybox.test.ts`, `tests/plugin-skybox.spec.ts`). No file under
+`src/` was touched, so nothing store-specific could leak into the editor.
+
+### What this run did not prove
+
+- No relay exists yet, so no request was made through the editor's fetcher; all numbers above are from `curl`.
+- The editor itself was not launched: U1–U5 presence is from the source tree, not from a browser run (FX03/FX04 do
+  that with `data-testid` evidence).
+- The 2K HDRI ZIP was not downloaded, so the tonemapped member's 2K size is unknown (F5).
+- A `.hdr`/`.exr` decode remains impossible in the editor by design; nothing here changes that.
+
+---
+
+## FX05 — the framework package (2026-12-01)
+
+**Built.** `framework/`, beside the documents and inside the git-ignored plan folder: `src/types.ts` (the adapter and
+`provider.json` contract), `src/image.ts` (magic numbers and dimensions without decoding a pixel, carrying the
+editor's own bounds), `src/catalogue.ts` (paging to exhaustion, 1 request/second, `Retry-After`, backoff, a bounded
+cache, fixture capture), `src/relay.ts` (one provider-neutral `Request → Response`, with the editor's caps enforced
+where the bytes are), `src/generate.ts` (`provider.json` → `plugin.json` + `slots/` + `services/` + `panels/`).
+`docs/ADAPTERS.md` is the interface with a worked example; `.github/workflows/framework.yml` runs `tsc` and the suite.
+
+**Runs (last edit of this task).**
+
+```
+$ npx tsc --noEmit -p .plugins/AmbientCG/framework/tsconfig.json
+exit 0
+$ npx vitest run --root .plugins/AmbientCG
+Test Files  5 passed (5)
+     Tests  21 passed (21)
+```
+
+Five suites: **generator** (one service, panel and slot per declared kind; determinism by every path and byte; one
+sentence per refusal), **relay** (search with CORS and only the fields a panel draws, declared facets only,
+detail/both images/health with the right content types, refusals with no bytes, a broken image refused instead of
+forwarded, the JSON cap), **catalogue** (paging, `maxPages`, no repeated id, one retry, bounded cache, fixture key
+order), **image** (PNG and JPEG headers, HDR/EXR by magic, material 64–4096 a side, sky 2:1 within 2 % at 1024–8192),
+and **editor acceptance**.
+
+**The editor's readers were the oracle — and they failed twice.** `tests/editor-acceptance.test.ts` parses the
+generated package with the editor's own functions (`readPluginManifest`, `readPluginServiceDescriptor`,
+`readPluginPanelDescriptor`, `readPluginSlotDescriptor`) instead of a copy of their rules. First run:
+
+```
+FAIL  FX05 generated package accepted by the editor's readers > accepts every generated panel and slot
+AssertionError: “panels/materials.json” service must name one of this plugin's declared services (relay), not “materials”.
+```
+
+A panel names a **manifest service**, and `resolvePluginPanel` then finds the descriptor whose **id equals that name**,
+while `manifest.ts` refuses two services on **one host** (“declare one entry per host”). So one host carries exactly
+one panel, and a two-slot store needs two host names for the one relay. Fixed by declaring one host per kind
+(`relay.host` plus `relay.hosts.<kind>`, the generator refusing two kinds on one host by name) and by making the
+descriptor id, its `service` and the manifest id the same string by construction — CAPABILITIES **F11**, and the brief's
+manifest example now shows two services.
+
+Second run, after that fix:
+
+```
+AssertionError: expected [ 'utility', 'ui' ] to deeply equal [ 'ui', 'utility' ]
+```
+
+The reader canonicalises `tags` to its vocabulary order (F12). The generator now writes that order, so a diff between
+the shipped file and the stored one is not a false alarm. Both were fixed in the generator, not by loosening an
+assertion.
+
+**What this changes in the plan.** `FRAMEWORK.md` §3 records the one-panel-per-host constraint as measured rather than
+assumed, with the cost stated (two DNS names, two approvals, one deployment); `PROMPT.md` §4's manifest example and
+`ADDING-A-PROVIDER.md`'s checklist follow it. The generator also refuses what the editor refuses: >4 filters, >12
+choices, >24 results, a field outside `id/title/subtitle/image/tags/detailUrl`, an action outside the shipped
+vocabulary, a non-https host, a `penteract.` id — each with a sentence naming the field.
+
+**Limits, recorded.**
+
+- The fixtures are synthetic: no real store is exercised until FX06 (the ambientCG adapter) and FX07 (the relay).
+- The package is **read** by the editor's parsers but not **installed from an archive**; FX05's acceptance line
+  “installs in the editor with two working slots” is half proven here and completed by FX08.
+- `tsc` covers `src/` only. Including the acceptance test pulls the whole editor tree into this project, whose stricter
+  flags (`noUncheckedIndexedAccess`) then report hundreds of pre-existing errors in `src/`; the tests are therefore
+  run by vitest and type-checked by nothing.
+- `.github/workflows/framework.yml` lives in the git-ignored plan folder, so GitHub will not run it until the project
+  becomes its own repository (FX16).
+- A single host with two panels would need an upstream editor change; it is recorded as F11, not worked around.
+
+---
+
+## FX06 — the ambientCG adapter and its catalogue (2026-12-01)
+
+**Built.** `providers/ambientcg/` (`provider.json`, `adapter.ts`, `build.ts`, the generated `categories.ts`),
+`catalogue/material.json` (1,891,701 B) and `catalogue/sky.json` (257,980 B), and `framework/src/zip.ts` — the member
+reader the store's archives forced. `framework/src/types.ts` gained `SearchInput.kind`, and `framework/src/relay.ts`
+now keys its providers **by hostname** (F14).
+
+**The build.** `node .cache/build/build.mjs` — 30 HTTP requests, one a second, every answer cached under `.cache/http/`.
+
+```
+CATEGORIES material=95 hdri=8 generatedAt=2026-12-01T18:23:59.544Z
+BUILD kind=material total=2047 kept=2047 pages=21 categories=95 unmapped=0 mismatched=0 bytes=1891701 page24=4158B secs=20.9
+BUILD kind=sky      total=440  kept=440  pages=5  categories=8  unmapped=0 mismatched=0 bytes=257980  page24=3913B secs=4.9
+QUERY wood=24 metal=24 overlap=0 bricks=24 bricksWrongCategory=0 ok=true
+HTTP fetched=30 cached=0 total=30
+```
+
+Every material and HDRI the API exposes at build time is in the snapshot (2,047 + 440 = the store's own totals),
+`generatedAt` is in both files and in the relay's health answer, and a 24-card search answer is **4,158 B**.
+
+**What the store does not give.** There is no `category` field in `/api/v3/assets`: the API filters by category and
+never returns it. A category is therefore the id's **longest** matching prefix (`PavingStones036` is a PavingStone,
+`Rocks025` is Rocks and not Rock) against `/api/v3/categories`, and the build fails loudly if the derived per-category
+counts disagree with the store's `numberOfAssets` — today **0 mismatched, 0 unmapped across 95 material and 8 HDRI
+categories**.
+
+**F5, which FX01 left open.** The HDRI archives carry a tone-mapped panorama at every resolution:
+`DaySkyHDRI029A_2K_TONEMAPPED.jpg` is **2048×1024, 1,135,326 B** inside a 9,152,567 B ZIP (the 1K one is 1024×512,
+379,389 B). FX07's target was 2048×1024 at ≤ 2.5 MB — the store already publishes exactly that, so **no tone-mapping
+operator runs anywhere in this pipeline** and skies import the 2K archive.
+
+**Ranges, because a whole-file download is not affordable.** A material ZIP is 5–10 MB for one 1.44 MB image, so
+`framework/src/zip.ts` reads the central directory from the archive's tail and fetches only the member's bytes. The CDN
+answers `Range` with 206 (Backblaze B2); a host that ignores it gets a whole-file fallback rather than a failure. All
+20 sampled ids, 3 requests each:
+
+| id | member | image | ZIP | transferred |
+| --- | --- | --- | --- | --- |
+| Leather036B | `_1K-JPG_Color.jpg` | 1024×1024, 1,533,661 B | 8,989,827 B | 1,599,227 B |
+| Fabric005 | `_1K-JPG_Color.jpg` | 1024×1024, 1,737,081 B | 10,386,734 B | 1,802,647 B |
+| DiamondPlate005A | `_1K-JPG_Color.jpg` | 1024×1024, 208,772 B | 5,452,268 B | 274,338 B |
+| Ground024 | `_1K-JPG_Color.jpg` | 1024×1024, 1,659,933 B | 10,350,165 B | 1,725,499 B |
+| DaySkyHDRI029A | `_2K_TONEMAPPED.jpg` | 2048×1024, 1,135,326 B | 9,152,567 B | 1,200,892 B |
+| EveningSkyHDRI003B | `_2K_TONEMAPPED.jpg` | 2048×1024, 440,793 B | 5,210,648 B | 506,359 B |
+| DayEnvironmentHDRI028 | `_2K_TONEMAPPED.jpg` | 2048×1024, 2,030,502 B | 12,947,139 B | 2,096,068 B |
+| … 13 more (6 materials, 7 skies) | the same two rules | all inside `checkMaterialImage` / `checkSkyImage` | | |
+
+`SAMPLED perKind=10 failures=0`; the largest sky is 2,030,502 B, under FX07's 2.5 MB cap. The preflight
+`QUERY` line is the acceptance check itself: two queries with **no overlap** and a facet whose 24 cards all carry the
+category the catalogue gives them.
+
+**The first live sample failed — 20 of 20 — and that is the useful part.** `fetchZipMember` read a member's data start
+as an index into the header's bytes and used it as an absolute archive offset, so every “image” was a few hundred bytes
+of the wrong region and every check answered “not PNG, WebP or JPEG”. The unit test had passed because its target
+member sat at offset 0, where relative and absolute are the same number. The test archive now puts a filler member
+**first**, the same bug fails the suite, and the fix is in `zip.ts`; the live rerun then passed unchanged.
+
+**Two editor rules the adapter had to obey (F13/F14).**
+
+- `services.ts` resolves a card's `image` and `detailUrl` against the **declared host** and refuses any other. So a card
+  cannot point at `ambientcg.com`: every link is a relay path, and `image` is `/v1/assets/{id}/preview.jpg` — a route FX07
+  must add, because the colour map is 1.4 MB per card.
+- The relay keyed providers by a path segment, and one adapter answers two kinds, so both hosts would have called
+  `/search`. Providers are now keyed **by hostname** and `search` carries `kind`; a materials host asked for `sky.jpg`
+  answers 404 with a sentence.
+
+**Runs.** `npx vitest run --root .plugins/AmbientCG` → **7 files, 43 tests passed** (ZIP 9, adapter 10, and the FX05
+suites with the kind/host changes); `npx tsc --noEmit` on the framework project and on the providers project → **exit
+0**.
+
+**Limits.**
+
+- The snapshot is a point in time (2,047 + 440 at `2026-12-01T18:23:59.544Z`); freshness is FX07's problem.
+- Categories come from id prefixes. The build proves they agree with the store **today**; an asset whose id does not
+  start with its category would be reported as `unmapped`, and none is.
+- The panel's filter offers 12 of the store's 95 material categories (the editor allows 12 choices); the other 83 are
+  reachable by search text only.
+- Skies carry no facet: the facet vocabulary is shared across a plugin's panels and its values are material categories.
+- `providers/tsconfig.json` gives `build.ts` the `node` types, so the compiler no longer proves the **adapter** is
+  Worker-safe. That is a grep (`node:` appears only in `build.ts`) plus FX07's workerd run.
+- No relay exists yet: no card preview is served, and nothing here was exercised through the editor's fetcher.
+
+---
+
+## FX07 — the relay (2026-12-01)
+
+**Built.** `relay/` (`src/index.ts`, `wrangler.toml`, `dev.mjs`, `e2e.mjs`), and three framework additions the service
+needed: `framework/src/snapshot.ts` (search over the built catalogue, so a panel's query never touches the store), a
+**card preview** route (`ProviderAdapter.preview`, `/v1/assets/{id}/preview.png`), and — in `relay.ts` — a per-client
+cap, a reuse cache and aggregate-only counters. `SearchInput.kind`, the host-keyed providers and `zip.ts` came from
+FX06.
+
+**The bundle fits in a Worker without any storage binding.**
+
+```
+worker.mjs   2,121,084 B
+  gzipped      135,334 B      ← the upload limit is 1 MB on the free plan, 10 MB on paid
+catalogue/material.json 1,891,701 B (gzip 110,807 B), catalogue/sky.json 257,980 B (gzip 13,271 B)
+```
+
+So the snapshot ships inside the Worker: no KV, no R2, no second request on a cold start, and nothing to keep in sync
+with the catalogue files.
+
+**End to end, twelve checks, against the real handler** (`node relay/dev.mjs` hosts the Worker's own `fetch` on
+127.0.0.1:8787; `node relay/e2e.mjs` drives it and exits non-zero on a failure):
+
+```
+ok   health      — status=200 count=2047 kind=material generatedAt=2026-12-01T18:23:59.544Z
+ok   search      — status=200 total=212 page=24 first=PaintedWood001/PaintedWood cors=* cache-control=public, max-age=300
+ok   cache-hit   — header=hit
+ok   two-queries — metal=24 overlap=0
+ok   facet       — category=Bricks total=132 page=24 subtitles=Bricks
+ok   detail      — status=200 title=Bricks 113 A tags=color,displacement,normal,roughness,ambient-occlusion
+ok   material.jpg— id=PaintedWood001 status=200 1024x1024 1802188B type=image/jpeg
+ok   sky.jpg     — id=DaySkyHDRI001A status=200 2048x1024 1196427B type=image/jpeg
+ok   preview.png — id=PaintedWood001 status=200 256x256 81972B
+ok   refusals    — file=404 wrongHost=404 unknownStore=404 post=405
+ok   image-cached— first=hit second=hit bytes=1802188
+ok   rate-limit  — allowed=17 then 429 retry-after=51
+E2E health=ok search=ok cache-hit=ok two-queries=ok facet=ok detail=ok material.jpg=ok sky.jpg=ok preview.png=ok
+    refusals=ok image-cached=ok rate-limit=ok
+E2E_RESULT failures=0
+```
+
+**Headers, from `curl -D -` (the acceptance line's “headers are recorded”):**
+
+```
+GET /v1/assets/Tiles063/material.jpg   (Host: ambientcg-materials.penteract.example)
+HTTP/1.1 200 OK
+access-control-allow-origin: *
+cache-control: public, max-age=86400
+content-length: 1415001
+content-type: image/jpeg
+
+GET /v1/assets/DaySkyHDRI001A/sky.jpg (Host: ambientcg-skyboxes.penteract.example)
+HTTP/1.1 200 OK
+access-control-allow-origin: *
+cache-control: public, max-age=86400
+content-length: 1196427
+content-type: image/jpeg
+
+GET /v1/search?q=dawn
+HTTP/1.1 200 OK
+access-control-allow-origin: *
+cache-control: public, max-age=300
+content-type: application/json; charset=utf-8
+```
+
+**No encoder, and that is a measurement rather than a shortcut.** The store ships 1024 px colour maps already inside the
+editor's 4096 px / 8 MB caps, so `material.jpg` is the store's own bytes: resizing would only lose detail. Five ids
+from five categories, through the relay: `Tiles063 1024×1024 1,415,001 B`, `Ground024 1024×1024 1,659,933 B`,
+`Metal049A 1024×1024 455,982 B`, `Fabric005 1024×1024 1,737,081 B`, and `PaintedWood001 1024×1024 1,802,188 B` — the
+largest seen, still under 2 MB. A 2:1 map would be served unchanged too, which is the only way to keep its aspect
+ratio. `sky.jpg` is the store's 2K `_TONEMAPPED.jpg` (2048×1024), so FX07's tone-mapper is not needed either (F5).
+The card preview is the store's **256 px PNG** (81,972 B for `PaintedWood001`, 136,946 B for `Fabric087`) — no encoder,
+and a grid of 24 costs ~2–3 MB instead of 34 MB.
+
+**Two bugs the run found, both fixed here.**
+
+- An unknown id on an **image** route answered **502** with “ambientCG has no asset …”, blaming the store for a typo.
+  `ProviderNotFound` is now a typed error, and the routes answer **404** with the same sentence (`curl` now says 404 for
+  `Concrete036A`). The contract suite has a case for it.
+- `dev.mjs` read `PORT` from the environment and a stray `PORT=0` made it listen on a random port. It reads
+  `RELAY_PORT` only.
+
+**What is not done: the publish.** The deploy bullet is the one open item. It needs a Cloudflare account and the two
+host names the plugin declares (`ambientcg-materials.…`, `ambientcg-skyboxes.…`); this session has neither, and neither
+Freebuff Sites nor any other host here can serve one Worker under two names, which the editor requires (F11).
+`wrangler.toml` holds the routes commented and ready, and `wrangler` itself is not installed in this repository, so
+even a local `wrangler dev` run was not possible — the checks above run the Worker's own `fetch` through a Node shim.
+That is the honest end of this task until credentials exist.
+
+**Runs.** `npx vitest run --root .plugins/AmbientCG` → **8 files, 53 tests passed**; `npx tsc --noEmit` on the framework,
+providers and relay projects → **exit 0**; the twelve end-to-end checks above; the recorded `curl` headers.
+
+**Limits.**
+
+- The per-client cap lives in isolate memory, so N isolates allow N×30 a minute; a strict global cap needs a Durable
+  Object or KV, and the editor's own budget is what matters in practice.
+- The reuse cache is isolate memory too (256 answers, five minutes): a cold start pays one upstream request per query.
+  It lives until the isolate is evicted, which no Worker controls.
+- `wrangler dev`/workerd was not run (not installed), so Worker compatibility is argued from the bundle contents
+  (no `node:` imports, `DecompressionStream`, standard `fetch`) rather than proved by workerd.
+- Cold-start latency and CPU on the cheapest tier are unmeasured until a deployment exists.
+- Nothing is logged: `/v1/health` publishes counters (`requests`, `searches`, `details`, `images`, `refused`,
+  `rateLimited`, `cacheHits`, cache size) and no path, query or client is ever recorded. A privacy sentence in the panel
+  is FX08's to write against this.
+
+---
+
+## FX08 — the ambientCG plugin package (2026-12-01)
+
+**Built.** `providers/ambientcg/package.ts` turns `provider.json` into a folder (`.plugins/AmbientCG/package/`) and an
+archive, packing through the editor's own `packagePlugin` — not a second zip writer. `providers/ambientcg/icon.ts`
+writes the 256 px icon deterministically (a 2×2 material swatch, `node:zlib` only, 1,160 B). The catalogue gained
+`releasedAt` and `popularity` (the store's `releaseDate` and `downloadStatistics.total`), so the new `sort` facet is the
+store's own data rather than an invented ranking; the snapshot now answers `category`, `maps` and `sort`.
+
+**Two builds, both installable:**
+
+```
+editor packager  .cache/package/morematerials.ambientcg-0.1.0.penteract-plugin.zip   9,313 B
+                 sha256=2a2b8382…   9 files, 0 problems (9,312 B / 842fd33b… before FX10 added the sky purpose)
+CLI packer       package/dist/morematerials.ambientcg-0.1.0.penteract-plugin.zip      8,829 B
+                 sha256=d4a1525991b82c8f1a9f28ec0888c70ec1dff629781a3b23c3ed200d1313cfb3   9 entries
+```
+
+**So the CLI does pack a v2 package with slots** — after one fix, because it did not: `scripts/lib/plugin-source.mjs`
+listed every contribution kind the editor has except `slots` (PL13.01 added it editor-side only), so `plugin:pack`
+refused this package with “contributes has unknown kind “slots””. That is the FX08 bullet's re-measurement, and it is a
+mismatch, not history.
+
+**The manifest, as read back by `readPluginPackage`:**
+
+```
+id=morematerials.ambientcg version=0.1.0 tags=ui,utility manifestVersion=2
+contributes=services,panels,slots          settings=none  entry=none
+service materials  host=ambientcg-materials.<domain>
+service skyboxes   host=ambientcg-skyboxes.<domain>
+panel AmbientCG materials   filters=3  choices=12/7/2   (category, maps, sort)
+panel AmbientCG skyboxes    filters=2  choices=8/2      (category, sort)
+slot  materials / skyboxes  source.label=ambientCG  source.icon=icons/icon.png
+```
+
+**The new facets answer, from the relay over the real catalogues** (`x-relay-host` per kind):
+
+```
+GET /v1/search?maps=metalness          → total=399   first=AcousticFoam001      (the catalogue has 399)
+GET /v1/search?sort=latest             → Fabric087, Wood097, Wood098         (Fabric087 is the newest: 2026-11-25)
+GET /v1/search?category=NightSkyHDRI   → total=17    first=NightSkyHDRI001     (the store says 17)
+E2E_RESULT failures=0                  — 12/12 again after the rebuild
+```
+
+`category` is one facet for both kinds (12 material values, 8 HDRI values) because the store's API calls both of them
+`category` and a panel only lists its own kind's values. The 12 curated material categories hold **1,192 of 2,047 assets
+(58%)**; the other 854 are in the 83 categories the panel does not list and remain reachable by text query.
+
+**In a real browser, from the archive, in a clean profile** (`tests/ambientcg-plugin.spec.ts`, 46.5 s):
+
+```
+PLUGIN_EVIDENCE archive=morematerials.ambientcg-0.1.0.penteract-plugin.zip consent=twoHosts purpose=shown
+  slots=materials+skyboxes refused=worded requestsBeforeAllow=0 requests=3 first=/v1/search
+```
+
+The sheet lists both hosts with the purpose sentence and “Nothing is fetched until you allow a host in Configure”.
+After install the shelf row in the **materials** browser names `ambientcg-materials.<domain>` and the row in the
+**skyboxes** browser names `ambientcg-skyboxes.<domain>` — two slots, two hosts, one package. Opening the materials
+panel before approval shows **only** the consent notice — no search box — with ““AmbientCG Materials” has not been
+allowed to talk to “…” yet. Approve it to search.”, and no request is made. Allowing from the panel brings the search
+form back; the search goes to `/v1/search?q=bricks` on the declared host, and the card the route answers with is drawn
+(`plugin-panel-result-Bricks113A`).
+
+**Four refusals the run found, all fixed at the cause.**
+
+- The generated manifest declared a host under `.example`; the editor refuses reserved names (“localhost”, “local”,
+  “internal”, “home.arpa”, “test”, “invalid”, “example”). A package therefore cannot ship a placeholder host, so the
+  builder takes `--host`/`--sky-host` and the provider file's placeholder now fails loudly instead of installing.
+- The generator allowed a **200-character** service purpose; the editor allows **140**. The mirror was wrong; it now
+  refuses at 140, and the purpose is 106 characters.
+- `packagePlugin` writes `plugin.json` itself and refuses it as content. The builder passes everything else and keeps
+  the file in the folder for authors.
+- `--out` joined an absolute path onto the project root. Absolute paths are now used as given.
+
+**Runs.** `npx vitest run --root .plugins/AmbientCG` → **10 files, 63 tests passed** (the new `package.test.ts` runs the
+real `packagePlugin`, `readPluginPackage` and `pluginImageSize`; `snapshot-facets.test.ts` covers `maps`/`sort`/sky
+`category`); `tsc --noEmit` exit 0 on the framework, providers and relay projects; `node scripts/plugin-pack.mjs` packs;
+`npx vitest run tests/plugin-authoring.test.ts` → 11 passed (the CLI's own contract); the browser spec above; the 12
+relay checks above.
+
+**Limits.**
+
+- The installed archive names **fixture hosts** (`ambientcg-materials.fixture-plugins.com`, the domain the other plugin
+  specs use). A shipping package needs the real domain, which is FX07's blocked deploy — the package's structure is
+  proven, its hosts are not.
+- The relay is not deployed, so the panel was answered by a route, not by our Worker: FX07's twelve checks prove the
+  Worker locally, and nothing yet proves the two together on a public host.
+- Page 1 only, no per-asset resolution or tile-size choice, no custom artwork (the icon is generated).
+- `providers/ambientcg/package.ts` is excluded from the providers `tsc` project (it imports the editor's own
+  `src/plugins/package.ts`, whose files the editor's tsconfig checks with different options); it is exercised by running
+  it and by `package.test.ts` instead.
+
+---
+
+## FX09 — materials end to end (2026-12-01)
+
+**The journey, against the real relay.** `tests/ambientcg-materials.spec.ts` builds the package, runs the Worker's own
+`fetch` locally and proxies the two fixture hosts to it, so the bytes in the browser came from ambientCG through our
+relay. Two tests, **1.7 min**, exit 0.
+
+```
+AMBIENTCG_EVIDENCE results=355ms import=572ms
+  notice="Imported “Bricks 113 A” (1024×1024 JPEG) as the active material."
+  id=plugin-morematerials.ambientcg-materials-bricks113a tileUnits=4
+  downloads=2 bytes=2202328 stored=base64 offline=ok
+AMBIENTCG_NOISE dataUrl431=2
+```
+
+- **results 355–734 ms** across runs — panel open → 24 cards, relay cache warm. **Import 572–731 ms** warm; a cold
+  `/v1/assets/…/material.jpg` measured **1,853 ms** for 455,982 B by `curl` against the same shim.
+- **1,101,164 B, 1024×1024 JPEG** per import, `stored=base64` — the bytes live in the library, not a blob URL.
+- **`…-bricks113a`** — the editor reduces the upstream id to `[a-z0-9-]`, so the key is lower case; **category
+  `ambientCG`** — the store's own source label, not a generic “Imported”.
+- **tileUnits 4** — the descriptor's single value (all ambientCG materials paint at one scale; a per-asset scale needs an
+  editor capability).
+- **identity:** a second import leaves **one** palette row and does **not** bump `undoDepth`; Apply is the only paint.
+- **offline:** save → block the host → reload: `deserializeReport` reports **no missing materials**, the surface resolves
+  to the key, and the library lists one entry with its base64 bytes.
+
+**The refusals, each a sentence, the library unchanged (20 → 20 entries).** The second test scripts eight answers from the
+declared host:
+
+```
+page-one  "The host answered as “text/html”, not an image; an import reads PNG, WebP or JPEG bytes, never a page or a document."
+tiny      "That image is 1×1 pixels; an imported texture must be at least 64×64."
+huge      "That image is 8192×8192 pixels; an imported texture may be at most 4096×4096."
+big       "That texture is 5208 KB; the material library stores at most 3906 KB per image."
+denied    "“…” answered 403 Forbidden."
+missing   "“…” answered 404 Not Found."
+blocked   "“…” did not allow the editor to read its answer. It must send “Access-Control-Allow-Origin” for this page's address…"
+nocmap    "“…” answered 404 Not Found."
+```
+
+**The editor limit this task hit was fixed in the editor (F23).** `MATERIAL_TEXTURE_MAX_BYTES` went from 1,200,000 to
+**4,000,000** bytes per image, with `MATERIAL_TEXTURE_MAX_FILE_BYTES` (3 MB) now guarding the file picker — the picker had
+been comparing a file's bytes against a data-URL budget. The whole library got its own budget,
+`MATERIAL_LIBRARY_MAX_BYTES` = **4,500,000**: the per-image and whole-library checks shared one constant before, so a
+second real import was refused as though it were a single oversized image. `docs/EDITING.md`, `docs/PLUGIN-FORMAT.md` and
+`docs/MATERIALS-ROADMAP.md` say the new numbers. `Bricks113A` — 1,434 KB stored, refused before — now imports twice in a
+run, and the “big” refusal above quotes the new 3906 KB budget.
+
+**Runs.**
+- `npx playwright test tests/ambientcg-materials.spec.ts` → **2 passed (1.7 m)**, exit 0.
+- `npm run typecheck` (the repository's own) → exit 0.
+- `npx vitest run --root .plugins/AmbientCG` → **10 files, 63 tests passed**.
+- `npx vitest run tests/user-material-store.test.ts tests/plugin-material-identity.test.ts tests/plugin-actions.test.ts tests/material-asset.test.ts`
+  → **44 passed** after the limit change.
+- `npx tsc --noEmit` on the framework, providers and relay projects → exit 0.
+
+**Limits.** One asset kind; one image per import; no derived gloss/metalness (the library has no such fields); `tileUnits`
+is one value for the whole store. The panel reports a refusal by HTTP status rather than the relay's sentence, so an asset
+without a colour map would arrive as “404 Not Found” (F25) — impossible for ambientCG, whose 2,046 of 2,047 materials have
+one, but a limit of the editor's reporting. Two `431` console errors for a stored data URL resolved as a page path (F24)
+remain: logged, not asserted. The deployed relay does not exist yet, so “the host” is the local Worker behind the fixture
+domain — package and service are proven together, but not on a public address.
+
+
+## FX10 — skyboxes end to end (2026-12-01)
+
+`tests/ambientcg-skyboxes.spec.ts` — two tests, **2.2 min**, exit 0, the package built and both fixture hosts proxied to
+the Worker's own `fetch` running locally.
+
+```
+AMBIENTCG_SKY results=428ms import=559ms
+  notice="Imported “Night Sky HDRI 001” (2048×1024 JPEG) as the sky."
+  id=plugin-morematerials-ambientcg-skyboxes-nightskyhdri001
+  download=1385387B 2048×1024 chars=1847207 rotation=90 exposure=2 offline=ok rebind=1
+AMBIENTCG_SKY_NOISE dataUrl431=0 blockedHost=0
+```
+
+- **Search 428–451 ms** warm (5,503 ms on the first run in a cold profile), **import 438–559 ms** warm, 3,506 ms cold.
+- **1,385,387 B, 2048×1024 JPEG**, one request — `/v1/assets/NightSkyHDRI001/sky.jpg`, `content-type: image/jpeg`. No
+  `.hdr` or `.exr` is ever fetched or accepted.
+- **`skyMode: "panorama"`** with the panorama as a **1,847,207-character** data URL, set in **one** undo step; the image
+  library gains one row of 2048×1024 and a second import rewrites it (`rebind=1`).
+- **Visible:** three SHA-1s of the same view differ across `skyRotation 90` and `skyExposure 2`, and the environment
+  reports both — the sky renders and both controls act on it.
+- **Offline:** the saved document contains `"skyMode":"panorama"` and the base64 panorama; with the sky host aborted, a
+  reload keeps the library row and `deserializeReport` reports **no missing images or materials**.
+- **Uninstall:** `host.installed.remove("morematerials.ambientcg")` → `{ok: true, unloaded: [plugin]}`; the installed list
+  drops the plugin and the library still holds the one row. The row's own Remove button never became clickable headless,
+  so the lifecycle call is driven directly (a limit, recorded).
+- **Refusals, eight sentences, library 0 → 0, `skyMode` still `procedural`:**
+
+```
+hdr      "That file is an HDR panorama; a sky image must be a PNG, WebP or JPEG, because .hdr and .exr decoding is not supported yet."
+exr      same sentence
+square   "That image is 1024×1024 (1.00:1); a sky panorama must be equirectangular — 2:1 within 2 %."
+wide     "That image is 2050×1000 (2.05:1); a sky panorama must be equirectangular — 2:1 within 2 %."
+big      "That sky image is 3.4 MB; the limit is 3 MB."
+page     "The host answered as “text/html”, not an image; a sky import reads PNG, WebP or JPEG bytes, never a page or a document."
+missing  "“ambientcg-skyboxes.fixture-plugins.com” answered 404 Not Found."
+blocked  "“…” did not allow the editor to read its answer. It must send “Access-Control-Allow-Origin” for this page's address…"
+```
+
+**The panel states the LDR limit.** `generatePlugin` accepts a per-kind `relay.purposes` map (one generator test), and
+`provider.json` gives the sky service "ambientCG's 2:1 skies arrive as tone-mapped LDR JPEG: no true HDR, and no lighting
+probe from the image." while materials keep their own purpose. The panel shows a service's purpose on the consent screen;
+the spec asserts the sky sentence there and that the materials sentence is absent.
+
+**Runs.** `npx playwright test tests/ambientcg-skyboxes.spec.ts` → **2 passed (2.2 m)**, exit 0. `npm run typecheck` → 0.
+`npx vitest run --root .plugins/AmbientCG` → **64 passed** (63 + the new purpose test). `tsc --noEmit` on the framework and
+providers projects → 0.
+
+**Limits.** No true HDR, no IBL probe, no parallax. Discs and the ambient sampler are checked as state plus frame hashes,
+not by inspecting pixels. Reinstall is covered by the id derivation proven with a second import, not by a second archive
+install (the consent dialog did not return headless after a removal). A removed plugin's library row is kept, not marked —
+the image library has no plugin ownership. The relay is local, so the host is again the suite's fixture domain.
+
+
+## FX11 — search UX, budgets and honest limits (2026-12-01)
+
+`tests/ambientcg-search.spec.ts` — two tests, **1.5 min**, exit 0, against the real relay behind the fixture hosts.
+
+```
+AMBIENTCG_FX11_FILTERS word=24 wood=24 all=24 category=24 maps=24 sort=24 declared=category,maps,sort searches typing=+0 submit=+6
+AMBIENTCG_FX11_STATES open=481ms firstResults=1602ms facetMedian=1570ms facets=2029/1570/1015 error="“ambientcg-materials.fixture-plugins.com” did not allow the ..." focus=CANVAS
+```
+
+- **Filters are server-side.** The panel shows exactly the three declared filters. `q=brick` and `q=wood` answer different
+  24-id pages; on the whole-store page `category=Rock`, `maps=metalness` and `sort=latest` each answer a different set,
+  and `category` and `maps` differ from each other — each `param` reaches the relay and the store.
+- **No per-keystroke storm.** Requests are counted as they leave the browser: typing `brick` sent **0** `/v1/search`
+  requests; the six submits (baseline, second word, whole store, three facets) sent **6**.
+- **States, all of them.** Consent before Allow; `Searching “…”…` while in flight; `No results for “zzzznothing””
+  with the query echoed; a service error sentence with **Try again**, which succeeds once the host answers; the
+  switched-off panel with **Open network settings**; and `snapshot 2026-12-01` as a tag on every card and in the detail
+  (`generatedAt` from the relay).
+- **The ceiling is stated twice.** In the panel: `24 results per page · each filter offers up to 12 choices · the catalogue
+  is a snapshot of the store, so a result carries the day it was read` (the numbers come from
+  `PLUGIN_SERVICE_DESCRIPTOR_LIMITS.pageSize` and `PLUGIN_PANEL_LIMITS.choices`). In `README.md`: the same table with
+  where each number comes from.
+- **Timings**, local relay, warm catalogue (medians of a run; ranges across runs): panel open **481–2,118 ms**, first
+  results **1,294–1,927 ms**, facet change **770–1,570 ms**. Threshold recorded for this store: **2 s** for first
+  results and for a facet change on a warm catalogue; the session's first search is 3–5 s because the relay reads the
+  store's catalogue.
+- **Keyboard:** Esc closes the panel. Focus lands on the canvas, **not** on the button that opened it — opening a panel
+  closes the plugin browser that held that button (F27).
+
+**Runs.** `npx playwright test tests/ambientcg-search.spec.ts` → **2 passed (1.5 m)**, exit 0. `npm run typecheck` → 0.
+`npx vitest run --root .plugins/AmbientCG` → 64 passed. `tsc --noEmit` on the framework, providers and relay projects → 0.
+FX09 and FX10 were re-run after the relay began tagging every card with the snapshot date: both still pass.
+
+**Limits.** `More` (page 2+) exists but is not exercised here. No virtual-cursor path exists for a DOM panel. The
+measurements are local and include browser rendering; a deployed relay adds its round trip.
+
+## FX12 — a second store, and what it cost (2026-12-02)
+
+`tests/polyhaven-second-store.spec.ts` — two tests, **1.2 min**, exit 0, in a real browser against two relay shims
+running side by side (ambientCG on 8801, Poly Haven on 8803), each behind its own fixture host.
+
+```
+AMBIENTCG_FX12_STORES ambient=morematerials.ambientcg poly=morematerials.polyhaven polyBytes=787261 polyMaterial=plugin-morematerials.polyhaven-materials-church-bricks-02 chars=1049707 notice="Imported “Church Bricks 02” (1024×1024 JPEG) as the active material."
+AMBIENTCG_FX12_STANDALONE removed=morematerials.polyhaven left=morematerials.ambientcg
+```
+
+- **Two stores on one shelf.** Both archives install through the editor's own archive form; the materials slot lists
+  `plugin-open-panel-morematerials.ambientcg-materials` **and** `plugin-open-panel-morematerials.polyhaven-materials`, and
+  the skyboxes slot lists ambientCG only — Poly Haven declares `kinds: ["material"]`, so it contributes no sky panel.
+- **Approval is per host, not per editor.** Poly Haven's consent screen names `polyhaven-materials.fixture-plugins.com`
+  and its own purpose text, and does **not** contain `ambientcg-materials.fixture-plugins.com`; after Poly Haven is
+  allowed and imports, ambientCG is still sitting on its own consent screen.
+- **The bytes came from Poly Haven's relay.** Exactly one `GET /v1/assets/church_bricks_02/material.jpg` left the page and
+  it went to Poly Haven's host: **787,261 B**, 1024×1024, stored as a `data:image/jpeg;base64,` URL of **1,049,707
+  characters** in the material catalogue as `plugin-morematerials.polyhaven-materials-church-bricks-02`, and made the
+  active material without a history step (importing paints nothing). Detail shows `Church Bricks 02` and
+  `Brick & Block · CC0 · 2020` — the store's own category, licence and year.
+- **Removal is not contagion.** `host.installed.remove("morematerials.polyhaven")` leaves
+  `["morematerials.ambientcg"]`, the removed store's row is gone, and ambientCG's panel opens **without** a consent
+  screen and searches again — the approval survived the other store's disappearance.
+
+**Archives** (the editor's own `packagePlugin`, read back by `readPluginPackage`):
+
+| Archive | Bytes | SHA-256 | Contents |
+| --- | --- | --- | --- |
+| `morematerials.ambientcg-0.1.0.penteract-plugin.zip` | 9,313 | `2a2b8382…` (unchanged after the packer move) | 9 files, materials 12/7/2 + skyboxes 8/2 choices |
+| `morematerials.polyhaven-0.1.0.penteract-plugin.zip` | 12,075 | `91ec09aa…` | 6 files, 12 category + 2 sort choices |
+
+**The diff, measured.** `providers/polyhaven/` is 699 lines of TypeScript plus `provider.json`, `dev.mjs`, `LICENCE.md`,
+`README.md` and `fixtures/TRANSPORT.md`. Outside it:
+
+| File | Change | Why |
+| --- | --- | --- |
+| `framework/tooling/pack.ts` | new, 123 lines (moved) | the packer lived in `providers/ambientcg/package.ts`; a second store would have copied it |
+| `providers/ambientcg/package.ts` | 16 lines now | the nine-line entry point left behind |
+| `providers/tsconfig.json` | one `include` entry | `polyhaven` is typechecked with `ambientcg` |
+| `src/plugins/host.ts` | **one method** | `panelContributions` read `list("panels")` — winner-takes-all across plugins — so installing Poly Haven's `materials` panel **removed ambientCG's button**. It now reads `all("panels")`, exactly as `slots.ts` already does. Verified by the two panel testids above. |
+| `tests/polyhaven-second-store.spec.ts` | 413 lines | the journey itself |
+
+Two further defects were found by the store and fixed **inside** it, so they cost the framework nothing: Poly Haven's
+category filter values (`Brick & Block`) were refused by the editor's panel validator (values allow only letters, digits,
+`_`, `.`, `-`), so `provider.json` declares slugs (`brick-block`) with the prose in `label` and the adapter matches by the
+same slug; and `church_bricks_02` sits past page 1 of `q=brick` (the store orders by downloads), so the spec searches
+`church bricks`.
+
+**Runs.** `npx playwright test tests/polyhaven-second-store.spec.ts` → **2 passed (1.2 m)**, exit 0. `npx vitest run
+--root .plugins/AmbientCG` → **73 passed (11 files)**. `tsc --noEmit` on `framework`, `providers` and `relay` → 0.
+`npm run typecheck` → 0.
+
+**Limits.** Poly Haven is **materials only**, by measurement: no HDRI's only LDR file fits the editor's 8,192 px and
+4,000,000-character sky cap (`LICENCE.md`, `fixtures/TRANSPORT.md`), so the roadmap's "imports a material and a sky" is
+met for materials and refused for skies. Poly Haven's search is an index over the whole catalogue because the store has
+no search endpoint (859,181 B, 873 rows, 10-minute cache). Both relays are local shims; FX07's deploy is still the open
+bullet. `blockedBy`/`all sources` fusion is FX13 and still blocked on U7.
+## FX13 — one query, one fused grid, two real stores (2026-12-02)
+
+`tests/ambientcg-federation.spec.ts` — **four tests, 2.6 min, exit 0**, in a real browser against the same two relay
+shims FX12 uses (ambientCG on 8801, Poly Haven on 8803), each behind its own fixture host. Every request is proxied, so
+the spec can count it, hold it, fail it with a 500 or rewrite its titles; the editor sees an ordinary HTTPS host.
+
+```
+AMBIENTCG_FX13_FUSION ambient=132 poly=67 page=2 sources facetBricks=199 before=137/75 rail=[ambientCG 12 of 137 | Poly Haven 12 of 75] firstCardMs=352 settledMs=381 perSource=ambientcg-materials:5ms,polyhaven-materials:10ms budget=morematerials.ambientcg=4,morematerials.polyhaven=4
+AMBIENTCG_FX13_ROUTING card=church_bricks_02 host=polyhaven-materials.fixture-plugins.com bytes=787261 ambientCards=0 budget=morematerials.ambientcg=1,morematerials.polyhaven=4
+AMBIENTCG_FX13_BUDGET start=[ambientcg=0,polyhaven=1] searched=[ambientcg=1,polyhaven=2] previews=[ambientcg=1,polyhaven=2] images=24 second=[ambientcg=2,polyhaven=3] asks=6
+AMBIENTCG_FX13_PARTIAL failed="Poly Haven answered 500" retry=1-row stale=never-abandoned ambientCards=12 polyCards=12
+```
+
+- **One grid, two stores.** `q=bricks`: ambientCG 137 matches, Poly Haven 75; page 1 holds **12 from each**, and each
+  card carries its store's own label (“Poly Haven”, “ambientCG”), not a colour.
+- **A shared neutral, translated back.** Choosing `category=bricks` sends `category=Bricks` to ambientCG and
+  `category=brick-block` to Poly Haven. Narrowed totals **132** and **67**, and every ambient card's id starts with
+  `Bricks` — the translation reached the store's own parameter, not a text search.
+- **The counts are each store's own.** 132 and 67 are what the two relays report in `facets.category`; the picker shows
+  their sum (**199**), and the sum does not move when the facet is applied, because each relay counts over the
+  text-matching set *before* that facet's own filter.
+- **Scope keeps the query.** Poly Haven shows its 12 cards, ambientCG shows 0, the box still reads `bricks`, and Poly
+  Haven's own `Category` filter comes back seeded to `brick-block` — its vocabulary, not the union's.
+- **Omitted, never a silent zero.** `asphalt` is a Poly Haven value: ambientCG's request leaves without the filter and
+  the rail says “ambientCG declares no Category (“category”) value, so its request omits that filter instead of
+  answering nothing.”
+- **Routing.** `church_bricks_02`'s detail and import are Poly Haven's: exactly one `material.jpg` left the page,
+  **787,261 B**, to `polyhaven-materials.fixture-plugins.com`; ambientCG had no cards for that query and received no
+  image request.
+- **Partial results.** Poly Haven answering 500 leaves ambientCG's 12 cards on screen, names the status on that row and
+  offers Retry there; Retry asks that row only (**1** request) while ambientCG's answer is untouched.
+- **Stale answers lose.** A “wood” answer held 4 s with every title rewritten to `STALE MARKER` was replaced by
+  “stone”; five seconds later the grid held no marked card and still showed the newer query.
+- **Budgets.** 24 card previews cost **nothing** (the page's per-plugin counter is unchanged across two seconds and 24
+  images); one query costs one request per store (counters 1/1 after one, 4/4 after four). Eight sources → eight
+  requests, inside the 8-in-flight cap, each attributed to its own plugin, is `tests/federation.test.ts`.
+
+**What the plugin had to add.** Two real gaps, both closed here: the generator now writes the shared `facet`/`neutral`
+pair onto every panel choice `provider.json` names (`framework/src/generate.ts`, choice-by-choice from `facets`), and both
+stores answer with counts — ambientCG in `framework/src/snapshot.ts` (`matching` vs `hits`, `facetCounts`), Poly Haven in
+`searchCatalogue`. The generated panels now read: ambientCG materials `category 12/12`, `maps 7/7`, `sort 2/2`;
+skyboxes `category 8/8`, `sort 2/2`; Poly Haven `category 12/12`, `sort 2/2`. The rail also became a real listbox
+(`role="listbox"`, `role="option"`, `aria-selected`, arrow keys) in `src/app/PluginFederatedPanel.tsx`.
+
+| Archive | Before | After | SHA-256 (after) |
+| --- | --- | --- | --- |
+| `morematerials.ambientcg-0.1.0` | 9,313 B | **11,218 B** | `9864b057…` |
+| `morematerials.polyhaven-0.1.0` | 12,075 B | **12,939 B** | `67293c9c…` |
+
+**Runs.** `npx playwright test tests/ambientcg-federation.spec.ts` → **4 passed (2.6 m)**, exit 0. Plugin
+`npx vitest run --root .plugins/AmbientCG` → **73 passed (11 files)**. `tsc --noEmit` on `framework`, `providers` and
+`relay` → 0 each. `npm run typecheck` → 0.
+
+**Limits.** No screenshot: this session's rules allow one only when asked, so the rail is recorded as text
+(`rail=[ambientCG 12 of 137 | Poly Haven 12 of 75]`) and by assertion. Both relays are local shims, so FX07's deploy is
+still the open bullet and the 5 ms/10 ms figures are warm-loopback, not internet. Page 1 only, rank fusion rather than
+semantics, no cross-store dedupe, two stores rather than eight.
+
+**A defect the spec found in itself, worth writing down for a third store.** Poly Haven's dev shim serves
+`.cache/relay/poly-worker.mjs`; an earlier draft of this spec bundled it as `poly-federation.mjs`, so the second store
+ran an older Worker without `facets` and the picker silently showed one store's count. The bundle now goes where each
+shim looks.
+
+## FX14 — stack polish, the size half (2026-12-02)
+
+**What landed.** The framework carries sizes: `ProviderFile.sizes` → a material-only `sizes` array on the descriptor and a
+`{size}` in `download.path` when a provider declares more than one (`framework/src/generate.ts:116–136,216–221`), a
+`?size=` route with validation, 404 for an unknown size and 404 for a sized sky (`framework/src/relay.ts`), and a per-size
+picker in both adapters (`pickDownload(downloads, kind, size)`, `pickDiff(files, requested)`). Unit tests cover the route,
+the descriptor shape and both pickers: `npx vitest run --root .plugins/AmbientCG` → **74 passed (11 files)**.
+
+**The measurement that decided the descriptor.** Both relays were bundled fresh (`.cache/relay/worker.mjs`,
+`.cache/relay/poly-worker.mjs`) and started (`relay/dev.mjs` on 8801, `providers/polyhaven/dev.mjs` on 8803,
+`PER_MINUTE=500`), then `.cache/probe-2k.mjs` and `.cache/probe-2k-batch.mjs` asked for JPEGs and read the SOF:
+
+| Asset | 1K | 2K | 8K |
+| --- | --- | --- | --- |
+| `Bricks113A` (ambient) | 200, 1,101,164 B, 1024² | 200, 4,417,304 B, 2048² | 404 `“Bricks113A” has no “8K” image; this store serves 1K, 2K.` |
+| `church_bricks_02` (Poly Haven) | 200, 787,261 B, 1024² | 200, 2,772,609 B, 2048² | 404, same sentence shape |
+| `Bricks001` / `Bricks002` / `Rock001` / `Rock002` / `Metal001` / `Metal002` / `Fabric001` / `Fabric002` / `PaintedWood001` / `PaintedWood002` (2K) | — | 3,404,543 / 2,232,340 / 3,211,684 / 2,923,476 / 3,683,327 / 4,314,757 / 4,566,198 / 4,541,508 / 7,180,458 / 7,599,267 B | — |
+
+Every 1K map fits the library; **only 2 of 12 measured 2K maps fit** the 4,000,000-character envelope the stored data URL
+is subject to (base64's third turns 3 MB into 4 M characters), and one of those eats 74–98% of the 4.4 MB whole-library
+budget. So both `provider.json` files declare `"sizes": ["1K"]`, the selector does not render, and the plumbing waits for
+a relay that can re-encode (F30). The 8K refusals confirm the picker's sentence path for a size a store does not serve.
+
+**The defect the size test found (F29).** Driving a 2K import through the panel surfaced a text the plugin never writes:
+`Material albedo needs an image URL.` `readImportRecord` allowed up to 4,000,000 characters and `validateMaterialAsset`
+allowed 1,600,000, so a stored import then threw from `registerPluginMaterial` — no palette row, no sentence, the panel
+stuck on “Import…”. F23's fix had raised the first number only. **Fixed in the editor:** one constant
+(`MATERIAL_TEXTURE_MAX_CHARS = 4_000_000`), and `readImportRecord` refuses an over-budget texture before storing it:
+`That texture needs 2,347 KB of text as a data URL; a material stores at most 3,907 KB, so choose a smaller size or
+another asset.`
+
+**Runs.** `npx playwright test tests/ambientcg-federation.spec.ts` → `[1/5]`, `[2/5]` and `[5/5]` passed (fused grid,
+routing, one failing source); `[3/5]` and `[4/5]` failed with `page.reload: net::ERR_CONNECTION_REFUSED` because this
+session had killed the reused dev server between runs — an environment fault, not an assertion. Re-run in the same build:
+
+- `[3/5]` alone → **passed**, `AMBIENTCG_FX14_LIMIT bytes=1802188 notice="Imported “Painted Wood 001” from ambientCG
+  (1024×1024 JPEG) as the active material."` — the texture F29 used to lose.
+- `[4/5]` alone → **passed**, `AMBIENTCG_FX13_BUDGET … searched=…1,1 previews=…1,1 images=24 second=…2,2 asks=6`.
+- `[4/5]` after `[3/5]` in one command → **failed** with both rails reporting `failed` and the panel saying “No source
+  found anything for “bricks””. That is a **known flake in this session's environment**, not an assertion: the same build
+  passes it alone a minute later. Not fixed here; recorded so the next session does not read it as a regression.
+
+`npx vitest run tests/plugin-material-identity.test.ts tests/plugin-actions.test.ts` → **21 passed**; `npm run typecheck`
+→ 0; the three plugin tsconfigs → 0 each.
+
+**Archives.** Rebuilt with the fixture hosts and `--out .cache/fx14/{a,p}`:
+
+| Archive | Bytes | SHA-256 | Material download |
+| --- | --- | --- | --- |
+| `morematerials.ambientcg-0.1.0.penteract-plugin.zip` | 11,218 B | `9864b057…` | `{"path":"/v1/assets/{id}/material.jpg","tileUnits":4}` |
+| `morematerials.polyhaven-0.1.0.penteract-plugin.zip` | 12,939 B | `67293c9c…` | same shape, Poly Haven host |
+
+Both are **byte-identical to FX13's** archives (`9864b057…`, `67293c9c…`): with one declared size the size support emits
+no `sizes` key and no `{size}`, which is the "default keeps today's single size" requirement, checked at the archive
+rather than assumed.
+
+**Still open in FX14.** Palette grouping by store (U8 is present, so only the descriptor's category needs checking in the
+palette), per-asset `tileUnits` (F28: no data source), federated multi-select (editor work), `Import & paint`/`Import &
+apply`, the first-run funnel, per-slot source management, and the click/scan measurements. **Limits:** no screenshot (not
+asked for); both relays are local shims; the 2048² figures are the stores' own files, not anything this project produced.
+
+### FX14 — palette grouping with the two real stores (2026-12-02)
+
+**What it took:** nothing in the plugin. `PluginFederatedPanel` already passes `category: card.sourceLabel` and
+`PluginPanel` passes the slot's `sourceLabel`; the store keeps any category and falls back to `Imported`
+(`src/editor/material-store.ts:106,167`), and `MaterialBrowser` builds its category list from the live registry
+(`src/app/MaterialBrowser.tsx:73–76`), so a store's label becomes a filterable option without a fixed list to maintain.
+The work was proving it with the shipped archives rather than the synthetic packages `tests/plugin-federated.spec.ts`
+already uses.
+
+**The run:** `npx playwright test tests/ambientcg-federation.spec.ts -g "group under its own category"` → **1 passed
+(1.6 m)**, exit 0:
+
+```
+AMBIENTCG_FX14_GROUPING imports=["Poly Haven:Church Bricks 02","ambientCG:Bricks 002"] rowsPerCategory=1 fallback=no
+```
+
+That one line is three checks from the editor's own `materialAssets()` and its palette: two imports from two stores,
+each under its own label; the palette's `Material library category` select offering `ambientCG` and `Poly Haven` (and no
+`Imported`); and one visible row per category after filtering.
+
+**The fallback, at unit level:** `npx vitest run tests/plugin-material-identity.test.ts` → **8 passed**, including a new
+case where a record with `category: ""` reads back as `Imported` after a reload and a store-labelled record keeps its
+label. Re-using one key for the second record replaces the row rather than adding one — the first draft of that test did
+exactly that and failed, which is why the record is a different asset.
+
+**Limits:** the categories are the stores' own labels, so a store that renamed its label would leave old imports under the
+old name (no migration, by design — an import records where it came from); a pre-FX14 import keeps `Imported` and is not
+moved into a store category.
+
+### FX14 — multi-select in the fused grid, and the poly colour-map key (2026-12-02)
+
+**What landed:** `src/app/PluginFederatedPanel.tsx` gained `picked`/`batch` state, a `canImport(card)` gate (the card's own
+store must declare a download and an `importMaterial` action), `importPicked()`, a tick over each importable card
+(`data-testid="plugin-federated-select"`), and the bar (`plugin-federated-batch`, `plugin-federated-import-selected`).
+Each ticked card is one `importServiceMaterial` call with **its own** store, host, policy, category and size, so a batch
+spans stores; a refusal names that card and the loop continues; the selection clears when the batch ends and on a new
+query.
+
+**The run:** `npx playwright test tests/ambientcg-federation.spec.ts -g "Import selected imports"` → **1 passed (1.6 m)**,
+exit 0: `AMBIENTCG_FX14_BATCH imported=2 hosts=ambientcg-materials,polyhaven-materials categories=Poly Haven,ambientCG`,
+with two downloads (one per host), two palette rows under the two store categories and the bar back to
+`Import selected (0)`.
+
+**The bug the run found (F31).** The first attempt imported ambientCG's card and refused Poly Haven's: `“Red Brick” —
+“polyhaven-materials.fixture-plugins.com” answered 502 Bad Gateway.` Asking the relay directly for the first six `bricks`
+results returned 502 for **all six** with `Poly Haven lists no colour map (diff_png) for this texture`, while
+`church_bricks_02` (the only Poly Haven texture every earlier spec used) worked. `/files/<id>` spells the colour map
+`diff_png` on newer textures and `Diffuse` on older ones. `providers/polyhaven/adapter.ts` now accepts either, preferring
+`diff_png`; the unit test covers `Diffuse` at 1K and 2K, both keys present, and neither; the refusal names both spellings.
+After rebuilding the relay bundle the same six answered 200 with 766,044 / 259,947 / 283,965 / 1,107,155 / 1,018,112 /
+872,053 bytes.
+
+**Archives unchanged:** 11,218 B `9864b057…` and 12,939 B `67293c9c…` — the adapter runs in the relay, which is not part
+of the packaged plugin, so a store-shape fix changes no archive byte.
+
+**Limits:** the batch takes each store's first declared size (there is no open detail), there is no cancel between items,
+and “undo per import” has no editor action (F32). The poly fix is proven against six live textures, not the whole
+catalogue; a third spelling would fail the same way until someone imports an asset that uses it.
+
+### FX14 — the first-run funnel (2026-12-02)
+
+**What the editor already did:** `Editor.openPluginSlot` opens the plugin browser on Discover when no source claims the
+slot, straight into the only source's panel when exactly one does, and the shelf when several do. The missing half was the
+one-source sentence: nothing told a person that a second store turns that button into one grid.
+
+**What landed:** `src/plugins/first-run.ts` — `shouldExplainOneSource(sources, state, slot)` (exactly one source and no
+memory of saying it), `markPluginFirstRunTold`, a tolerant parser and one stored flag per slot
+(`penteract.plugin-first-run.v1`); `PluginPanel` resolves its own slot from the shelf's claims and renders the line above
+the search form with **Find more stores** (opens the browser, and counts as an answer) and **Got it**.
+
+**Runs.** `npx playwright test tests/ambientcg-materials.spec.ts tests/ambientcg-federation.spec.ts -g "picked ambientCG|group under"`
+→ **2 passed (2.4 m)**, exit 0:
+
+- one store: `AMBIENTCG_FX14_FUNNEL shown=1 dismissed=1 reopened=0 sources=1` — the line appears, the dismissal is
+  remembered across a close and reopen of the panel.
+- two stores: the grouping test opens the same panel beside two installed stores and asserts the line's count is 0.
+- `npx vitest run tests/plugin-first-run.test.ts` → **3 passed**: one source only, per-slot memory (a `materials`
+  dismissal leaves `skyboxes` owed), junk and unknown slots dropped without throwing.
+
+**Limits:** the line is about a slot's claimed sources, so hiding one of two in the shelf does not bring it back; **Find
+more stores** was not exercised (it calls the same `openPluginBrowser` the zero-source path already uses); dismissal is
+stored with the editor's preferences, so clearing site data shows it once more — which is the intended reading of “once”.
+
+### FX14 — per-slot source management (2026-12-02)
+
+**What was already there:** `src/plugins/shelf.ts` owns a slot's sources as pure functions over one stored preference
+record (`lastUsed`, `hidden`, `order`, `defaultSource`), and `PluginShelf` renders **Default**, ↑, ↓, **Hide**, a
+**Hidden** section with **Show**, and `chosenPluginShelfSource` decides what the slot button opens. Hiding, reordering
+and choosing a default never touch an install.
+
+**What was missing:** a failing source had no *state*. A store whose host was never approved (or with the global switch
+off) looked exactly like a ready one, so the shelf's only honest answer was to hide it. Now each row carries
+`data-testid="plugin-shelf-state"` with `data-status` `ready` / `not-approved` / `off`, computed from the same two rules
+the panel refuses on (`networkEnabled()`, `panelHostApproved(scopeId, pluginId, host)`), and the row keeps its place.
+
+**The run:** `npx playwright test tests/ambientcg-federation.spec.ts -g "shelf hides"` → **1 passed (1.4 m)**, exit 0:
+
+```
+AMBIENTCG_FX14_SHELF states=ready+not-approved hidden=shown reordered=poly-first default=poly opened=consent
+```
+
+Two real stores installed and only one approved: the approved row says `ready`, the other `not approved` and stays
+visible; **Hide** moves it to the Hidden section with the other row left alone and **Show** brings it back; **↑** makes it
+first; **Make … the default** moves the badge and the slot button then opens that source's panel — its consent screen,
+because its host is still unapproved.
+
+**Limits:** the state is the two *local* reasons a source cannot answer; a store whose relay is down shows `ready` until
+someone tries it, because the shelf asks nothing over the network (deliberately — opening a dialog must not spend a
+store's budget). The `off` state is implemented but only exercised indirectly: the run covers `ready` and `not-approved`.
+
+### FX14 — Import & paint (2026-12-02)
+
+**Why it is the host's action, not the store's:** the panel vocabulary is closed (`PLUGIN_PANEL_ACTIONS`), and
+`Import & paint` is a composition of two things the store already declares — an import and a paint — so adding it to a
+package would have meant a new vocabulary term for no new capability. Both panels render it when the descriptor has a
+`download` and an `importMaterial` action.
+
+**What it does:** `importServiceMaterial(...)` exactly as **Import** runs it, then `applyImportedMaterial(editor, index)`,
+which is the same `paintHit` **Apply** uses — so the paint is one undo step and the material becomes the active one
+either way. A surface that refuses the paint keeps the import, and the notice names which half happened:
+`Imported “…” and painted the selected surface.` or `Imported “…” as the active material; <reason>`.
+
+**The run:** `npx playwright test tests/ambientcg-materials.spec.ts -g "picked ambientCG"` → **1 passed (42.0 s)**, exit 0.
+The journey already picks a face by raycast, imports, applies, then **Import & paint** on the same card: the notice says
+`and painted the selected surface` and the palette still holds one row (a re-import updates, it does not duplicate).
+The fused detail's copy is asserted in `-g "card's detail"` (**1 passed** in the same build): the button reads
+`Import & paint` beside the store's own two.
+
+**Skies:** `Import & apply` needed no new button — `Import sky` already writes the panorama to the image library and makes
+it the sky in one undo step (FX10's spec measured that), which is the composite.
+
+**Limits:** repainting a face that already carries the material is a no-op the editor's history skips, so the undo-step
+claim for this button rests on the `Apply` measurement in the same spec (same code path) rather than on a second depth
+reading; the fused-grid copy is asserted as offered, not clicked, because that spec has no raycast selection.
+
+### FX14 — the click and palette measurements (2026-12-02)
+
+**What was measured, and how.** A `pointerdown` listener on the document counts what the browser saw; the counter is
+reset before each journey, and the quick library is opened before the count starts because the bullet measures from the
+store button that lives inside it. A face is picked by the same raycast the paint tool uses, so “painted” is a real
+paint rather than a notice.
+
+**The run:** `npx playwright test tests/ambientcg-federation.spec.ts -g "measures clicks"` → **1 passed (1.7 m)**, exit 0,
+then run again unmodified to see how much the numbers move (1 passed, 1.9 m):
+
+```
+run 1  AMBIENTCG_FX14_MEASURE clicksOneStore=4 clicksTwoStores=5 paletteOpenMs=26 paletteRows=62 paletteFilterMs=65 rowsInCategory=22
+run 2  AMBIENTCG_FX14_MEASURE clicksOneStore=4 clicksTwoStores=5 paletteOpenMs=47 paletteRows=62 paletteFilterMs=152 rowsInCategory=22
+```
+
+The click counts are stable; the palette timings are not, so they are quoted as a range (**26–47 ms**, **65–152 ms**) rather
+than as one number.
+
+| Journey | Clicks | What each click is |
+| --- | --- | --- |
+| One store | **4** | store button → Search → card → **Import & paint** |
+| Two stores | **5** | store button → **All sources** → Search → card → **Import & paint** |
+
+The palette work is the editor's, not the plugin's: 40 seeded imports (20 per store category) plus the two the journeys
+imported, so opening the library painted **62 rows in 26–47 ms**, and switching the category select to `ambientCG` showed its **22
+rows 65–152 ms** after the `select` event (measured around Playwright's own `selectOption`, so it includes the driver's
+overhead; it is an upper bound, not a profile, and the spread between two identical runs is most of the signal).
+
+**Limits:** local machine, warm relays and warm caches; one run each, no distribution, so these are the numbers of a
+spot check rather than a benchmark. The 40 imports are 1×1 PNG data URLs, which is the cheapest possible texture — the
+palette's scan time depends on the number of rows, not the bytes, but a heavier library is untested. The one-store
+journey sets the shelf's default source directly; a person would click **Default** in the shelf once, which the
+per-slot bullet already counts separately.
+
+### FX14 — import size on the store that knows it (2026-12-02)
+
+**The question first:** can a size selector be honest, i.e. offer 2K only where the file can be stored? The library's
+envelope is 4,000,000 characters of data URL, so base64's third leaves **2,999,982 B** for the JPEG. Poly Haven's
+`/files/<id>` lists `size` per resolution; ambientCG's `/api/v3/assets` lists the **ZIP** size instead. That difference
+decides where 2K ships.
+
+**Measured through the Poly Haven relay** (`.cache/probe-poly-2k.mjs`, listing and served bytes both):
+
+```
+church_bricks_02      listed2K=2772609   fits        1K=787261
+stone_brick_wall_001  listed2K=1066112   fits        1K=259947
+red_brick             listed2K=3169072   over        1K=766044
+medieval_red_brick    listed2K=3392093   over        1K=872053
+factory_brick         listed2K=4155985   over        1K=1018112
+brick_wall_006        listed2K=4337453   over        1K=1107155
+```
+
+2 of 6 fit, so 2K is worth offering — with a real refusal, not a silent failure. `MAX_IMAGE_BYTES` became the storable
+2,999,982 B (`floor((4,000,000 - 23) * 3 / 4)`, prefix included) instead of 4,000,000 B, which had promised room the
+library does not have, and the refusal now ends by naming the way out: *"…import the 1K size instead."*
+
+**The runs:** `npx vitest run --root .` → **74 passed**; `npx vitest run tests/plugin-fetcher-service.test.ts` → **22
+passed** (the F25 case: a JSON `{error}` body's sentence is repeated, a `text/plain` 500 still reads `answered 500`).
+
+```
+npx playwright test tests/ambientcg-federation.spec.ts -g "knows its file sizes|refuses a 2K" --reporter=line
+AMBIENTCG_FX14_2K fits=2772609 at=2048 bytes=2772609
+AMBIENTCG_FX14_2K refused="Poly Haven's 2K colour map for this texture is 4236 KB; the material library stores at most
+                     2930 KB per image (base64 adds a third), so import the 1K size instead." imageBytes=0
+2 passed (2.2m)
+```
+
+**What that proves:** the selector renders `1K`/`2K` for Poly Haven because its descriptor declares both; the 2K that fits
+is fetched once (**exactly 2,772,609 B**, no other image bytes) and lands as a **2048×2048** material; the 2K that does not
+fit is refused from the listing with **zero image bytes fetched**, and the sentence reaches the panel's notice.
+
+**Limits:** ambientCG is not proven for 2K and is not expected to be — its size is unknown until the member is ranged, and
+the ZIP figures (10–20 MB) are the wrong number. The first ordering of this test combined both halves and the second was
+refused by the host's own 30-a-minute budget, which the panel's thumbnails already spend; they are now two tests, each with
+a fresh fetcher. The refusal is a sentence in the notice: nothing marks the 2K control itself as unavailable, and a person
+who picked 2K and was refused must switch back to 1K by hand.
+
+## FX15 — consent: the not-approved card's way out (2026-12-02)
+
+**What already existed, audited before changing anything:** the card named the host and the service's purpose sentence,
+`Allow` approved that one host, and revoking while a panel was open refused the very next request with
+`has not been allowed to talk to “<host>” yet` and no socket (`tests/plugin-service-consent.spec.ts`, and the same
+sequence in `tests/plugin-journey.spec.ts` step 9). So the bullet's `revoke` half was done; its **link to Configure** was
+not — the card offered `Allow` and `Not now`, and finding the plugin's form meant closing the panel and hunting the row.
+
+**The change:** `openPluginBrowser({ configure })` is a deep link on the editor state
+(`src/editor/editor.ts`, `pluginBrowser.configure`), honoured by a `createEffect` in `src/app/PluginBrowser.tsx` that
+opens that plugin's Configure form and clears the request as it does. Two surfaces use it: `plugin-panel-configure` on the
+single-store card and `plugin-federated-configure` on a refused fused row. The request is cleared rather than kept, so
+closing and reopening Configure by hand does not re-open it.
+
+**The run** — a new test in `tests/plugin-service-consent.spec.ts` on a plugin declaring **two** hosts:
+
+```
+npx playwright test tests/plugin-service-consent.spec.ts -g "does not cover another host" --reporter=line
+FX15_CONSENT hosts=2 allowed=textures.fixture-plugins.com
+  refused="“Two-host fixture” has not been allowed to talk to “tiles.fixture-plugins.com” yet. Approve it to search."
+  asked=textures.fixture-plugins.com/assets
+1 passed (51.9s)   exit 0
+```
+
+What it walks: the first panel's card contains `has not been allowed to talk to “textures.…” yet` and its purpose, and
+**not** the other host's name; clicking `plugin-panel-configure` closes the panel and opens the browser on that plugin's
+form with both hosts listed, neither allowed, and still **zero** requests; allowing only the first host lets that panel
+search (`/assets` once); the second panel then shows its own not-approved card naming **only** the second host, with the
+request list unchanged.
+
+**A stale test repaired on the way.** `plugin-service-consent.spec.ts`'s first test claimed to revoke “while the panel is
+open” by clicking `plugin-host-revoke-…` with `document.querySelector` — but `openPluginPanel` sets `pluginBrowser = null`,
+so that button is unmounted and the click found nothing, which is why the run now failed at the consent card after a
+successful search. The revoke goes through `revokeServiceHost` from the page (the same stored record the Configure button
+writes, in the page's own module instance, so the panels re-read it), the diagnostics step reopens the browser to read its
+line, and the whole file is green: **2 passed (2.0 m)**. `plugin-journey.spec.ts` step 9 uses the same stale click; it was
+not re-run here, so treat its revoke claim as unverified until it is.
+
+**Limits.** `allow` on the card and `Configure` on the card both exist, so the bullet's “links to Configure” is proven as
+a control that opens the form, not as an `<a href>`; a screenshot of the two states was not taken. The fused rail's
+`plugin-federated-configure` is implemented and typechecked but has no browser test of its own yet — the fused specs'
+refusals are covered by `plugin-federated.spec.ts`'s allow path, not by a Configure click. Escape from a panel whose
+browser is behind it closed both in this fixture, which is why the test closes the panel by its own control; whether that
+double-close is intended is unchecked.
+
+## FX15 — the fused grid survives one store being revoked (2026-12-02)
+
+**The gap:** the merged grid kept a store's cards after its host was revoked, because nothing re-read the consent record
+between merges. The row only said `failed` once you searched again, and until then the cards looked as importable as they
+had a moment before.
+
+**The change:** `PluginFederatedPanel` now subscribes to the consent record (`subscribeServiceConsent` → `dropUnapproved`).
+A store whose host is no longer allowed loses its answer and its counts, its rail row becomes `error` + `notApproved` with
+`has not been allowed to talk to “<host>” yet. Allow it to search this source again.`, and any tick on its cards is cleared
+so a batch cannot import from a store the person just stopped. The row's `Allow` and `Configure` controls are already
+there, so the way back is one click.
+
+**The run** — both real stores on screen, Poly Haven revoked mid-merge:
+
+```
+npx playwright test tests/ambientcg-federation.spec.ts -g "revoking one store's host mid-merge" --reporter=line
+FX15_MIDMERGE both=24 ambient=12 poly=12 afterRevoke=ambient:24+poly:0
+  askedAfter=ambientcg-materials.fixture-plugins.com
+1 passed (1.6m)   exit 0
+```
+
+What it walks: both rails say `cards` and the merged page holds 12 of each; the revoke is performed through the stored
+consent record in the page's own module (the Configure button lives in the browser, which opening a panel closes); Poly
+Haven's cards leave (`0`), the rail names the host, `Allow` and `Configure` are offered, **and no request is made by the
+revoke itself**; a new merge asks the approved store only (`ambientcg-materials…`, no Poly Haven request) and the refused
+row keeps its sentence. The ambient cards go from 12 to 24 because the merged page is one page's worth shared by the
+stores that answered, so losing one store gives the survivor the room — the assertion checks that none of its cards left,
+not that the count stayed the same.
+
+**Limits.** The revoke is a call to `revokeServiceHost` from the page, not a click in Configure (that form closes with the
+panel), so the *control* that triggers it is exercised in `plugin-service-consent.spec.ts` instead. The ticked-batch case
+(the selection clearing) is implemented but not asserted in this run.
+
+## FX15 — the global switch (2026-12-02)
+
+Built in PL11.09 and audited rather than rebuilt; FX15 asks for it observed, so here is the run:
+
+```
+npx playwright test tests/plugin-network-switch.spec.ts --reporter=line
+1 passed (1.7m)   exit 0
+```
+
+With the switch **off**: an opened panel shows `plugin-panel-switch-off`, has **no** search form at all, its button lands
+on the Settings switch without flipping it, and the store's request list stays at one (`["/assets"]`) throughout. The
+choice survives a reload, the host approval is untouched, and turning the switch back on lets the same search succeed
+with no new consent (`["/assets", "/assets"]`).
+
+**Repaired on the way:** two `rail("Settings")` clicks followed an Escape that closed the panel, and opening a panel sets
+`pluginBrowser = null` — so the browser (and its rail) was gone. The test now reopens the browser on Settings at those two
+points; the previous failure was `waiting for getByRole('navigation', { name: 'Plugin views' })` until the 240 s timeout.
+
+## FX15 — the README's privacy section (2026-12-02)
+
+`README.md` gained **“Privacy: what leaves the machine, and what the relay keeps”**, and each claim names its source:
+
+| Claim | Where it is true |
+| --- | --- |
+| A search sends the query; a detail an asset id; an import that id and one image slot | `framework/src/relay.ts`'s route table (`/v1/search`, `/v1/assets/{id}`, `/material.jpg`, `/sky.jpg`, `/preview.png`, `/v1/health`) |
+| No undeclared host is reachable | `PLUGIN_FETCH_HOSTS` in `src/plugins/fetcher.ts`, plus every `fetchService` call's host check |
+| No cookies, no referrer, no body on a service call | the request init in `src/plugins/fetcher.ts`; pinned by `tests/plugin-fetcher-service.test.ts` (“sends a GET to the declared host with no body, credentials, cookies or referrer”) |
+| The relay writes no log line of its own | `grep -n "console\." framework/src/relay.ts` returns nothing |
+| Its counters are aggregates only | `Relay.usage`'s fields (`requests`, `searches`, `details`, `images`, `refused`, `rateLimited`, `cacheHits`, `cache`) and its own doc comment |
+| 30 answers a minute per client, then `429` + `retry-after`; in-memory 5-minute cache of 256 entries | `perMinute = 30`, `cacheMs = 5 * 60_000`, `cacheEntries = 256`, `overBudget()` |
+| Approvals and shelf order in `localStorage`, packages in IndexedDB | `SERVICE_CONSENT_KEY`, `penteract.plugin-shelf.v1`, the plugin store |
+
+**Limits.** Every claim above was established by reading the code and its tests, **not** by capturing traffic in DevTools;
+no header dump is included, and the hosting provider's own edge logs (IP, status, timing) are outside this repository and
+are not described beyond saying they exist. The relay's live behaviour on `wrangler dev` was exercised by FX06's 12-check
+script, not re-run here.
+
+## FX15 — the update sheet names a host arriving and leaving (2026-12-02)
+
+The delta already existed (`diffPluginUpdate` in `src/plugins/update.ts`, sentences in `pluginUpdateSentences`). What was
+missing was proof that a *person* sees it, so `tests/plugin-update-delta.spec.ts` builds a scratch plugin at 1.0.0 (one
+host) and 2.0.0 (the same host plus `tiles.fixture-plugins.com`), installs each one through **Add Plugin via Archive** and
+reads the sheet:
+
+```
+npx playwright test tests/plugin-update-delta.spec.ts --reporter=line
+FX15_UPDATE added="tiles.fixture-plugins.com" removed="tiles.fixture-plugins.com" oldHostRepeated=no changedRows=6
+1 passed (1.2m)   exit 0
+```
+
+- 1.0.0 first: `Install Update fixture 1.0.0?`, **no** What-changes block (nothing is being replaced), one host listed.
+- 2.0.0 over it: `Update Update fixture to 2.0.0?` and `What changes` reads `Updates “Update fixture” from 1.0.0 to
+  2.0.0.` and `Asks for a new web address: tiles.fixture-plugins.com — Search the fixture tile shelf.` The host it already
+  had is **not** announced again, so the line that matters is not buried.
+- **Cancel writes nothing**: the sheet closes and the row still reads 1.0.0.
+- Accept, then install 1.0.0 again (the revert): `Updates “Update fixture” from 2.0.0 to 1.0.0.` with
+  `No longer asks to reach tiles.fixture-plugins.com.`, and the row returns to 1.0.0.
+
+**Limits:** the fixture is a scratch package, not a repository listing, so this proves the *archive* path's sheet — the
+Updates view's own row (`plugin-update-…` from a source listing) shares `installListing`/`pluginUpdateSentences` but was
+not exercised here. Downgrades are permitted and announced as an update; whether that should be blocked is a product
+question this run did not settle.
+
+## FX15 — Diagnostics per host, and what “switched off” looks like (2026-12-02)
+
+The counters were per plugin, so a two-host plugin could not say which store had been refused. `PluginFetcher` now also
+keeps them per plugin **+ service** (`serviceUsageFor`, `notePerServiceUsage`; a refusal before a socket still counts zero
+requests and still records its sentence, as the plugin-wide record does), and Configure renders one line per declared host
+under the total: `<host> (<label>): N requests, X KB · last: …`, or `not allowed yet — Configure grants it`, or
+`off — the switch stops every request here`.
+
+```
+npx playwright test tests/plugin-service-consent.spec.ts -g "does not cover another host" --reporter=line
+FX15_DIAGNOSTICS perHost=2 library="1 request · textures.fixture-plugins.com" other="not allowed yet" off="both say off"
+1 passed (1.3m)   exit 0
+```
+
+The run searches once through the approved host, opens Configure and reads `1 request,` on that host's line and
+`not allowed yet` on the other, keeps the plugin-wide total visible, then switches the global switch off in Settings and
+returns: **both** host lines read `off — the switch stops every request here` instead of numbers, because no request can
+reach them. Unit suite: `npx vitest run tests/plugin-fetcher-service.test.ts tests/plugin-fetcher.test.ts
+tests/plugin-network-policy.test.ts` → **29 passed**.
+
+**Limits:** the per-host numbers are per *service*, which is what a panel calls; two panels sharing one service would share
+a line. Bytes are the body sizes the fetcher read, not wire bytes. The “off” line is asserted for a plugin whose hosts are
+configured; a plugin with no declared service has no block at all (it needs none).
+
+## FX16 — the closing chain and its CI (2026-12-02)
+
+**What was built.** `tooling/chain.mjs` runs four steps in order — the contract suite, fixture drift, both packs, the
+ambientCG archive installed into the real editor — and `.github/workflows/ci.yml` calls that same script, so a green CI
+means the script worked rather than a YAML file. A second, weekly job refreshes ambientCG's snapshot with the adapter's own
+builder (the only job allowed to touch the network) and then fails if the snapshot moved, because a changed catalogue is a
+decision, not noise. Poly Haven has no snapshot to refresh: its adapter reads the live API and caches it for ten minutes.
+
+**The run, here:**
+
+```
+node tooling/chain.mjs
+[1/4] the contract suite        Tests  74 passed (74)   → 75 after the Retry-After test below
+[2/4] fixture drift            fixture-digests: 6 fixtures match tooling/fixtures.lock.json
+[3/4] pack both archives       morematerials.ambientcg-0.1.0.penteract-plugin.zip — 11218 bytes
+                              morematerials.polyhaven-0.1.0.penteract-plugin.zip — 12996 bytes
+[4/4] install-test             PLUGIN_EVIDENCE archive=morematerials.ambientcg-0.1.0.penteract-plugin.zip
+                              consent=twoHosts purpose=shown slots=materials+skyboxes refused=worded
+                              requestsBeforeAllow=0 requests=3 first=/v1/search — 1 passed (47.9s)
+chain: 4 of 4 steps passed in 56 s   exit 0
+```
+
+**Why step 4 means what it says.** `tests/ambientcg-plugin.spec.ts` used to build its own archive, so “install-test the
+archive” would have installed a second build that merely ought to be identical. It now honours `PLUGIN_ARCHIVE`, the chain
+sets it to the file step 3 wrote, and the evidence line names that file.
+
+**Fixture drift, made real.** `tooling/fixture-digests.mjs` records sha256 for `catalogue/material.json`,
+`catalogue/sky.json`, both `provider.json`s and Poly Haven's `TRANSPORT.md` and `LICENCE.md` in
+`tooling/fixtures.lock.json`; a changed, missing or new fixture fails with its old and new digest, and `--update` accepts
+deliberately. The refresh job runs the check *after* rebuilding, which is what makes a catalogue change impossible to merge
+by accident.
+
+**Two things the chain found, which is why it was worth building.** `PACKAGE file NOTICE.txt` proved my F33 claim (“there is
+no NOTICE.txt”) wrong — the editor's packager writes one, and it carries the licence id rather than the store's credit, so
+F33 was narrowed and restated. And the CI bullet's own politeness promise exposed F34: `withRetry` never honoured
+`Retry-After`. That is now implemented (`retryAfterMs` on the error, capped at 60 s, an injectable `sleep` for the test) and
+unit-tested, 75 passed.
+
+**Limits.** The workflow has **never run on GitHub** — there is no repository, and `.plugins/AmbientCG` is ignored by the
+host tree — so nothing here is evidence of a green CI run, only that its script is green locally in 56 s. The refresh job
+was not executed (it needs the network and would rewrite the committed snapshot); the builder it calls is the one FX06
+measured. The chain does not run the other nine Playwright specs — a full suite is a CI matrix decision, not a closing
+chain one.

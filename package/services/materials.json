@@ -1,0 +1,38 @@
+{
+  "id": "materials",
+  "service": "materials",
+  "search": {
+    "path": "/v1/search",
+    "query": "q",
+    "page": {
+      "param": "page",
+      "size": 24
+    },
+    "resultPath": "assets",
+    "fields": {
+      "id": "id",
+      "title": "title",
+      "subtitle": "subtitle",
+      "image": "image",
+      "tags": "tags"
+    }
+  },
+  "detail": {
+    "path": "/v1/assets/{id}",
+    "fields": {
+      "id": "id",
+      "title": "title",
+      "subtitle": "subtitle",
+      "image": "image",
+      "tags": "tags"
+    }
+  },
+  "download": {
+    "path": "/v1/assets/{id}/material.jpg?size={size}",
+    "tileUnits": 4,
+    "sizes": [
+      "1K",
+      "2K"
+    ]
+  }
+}

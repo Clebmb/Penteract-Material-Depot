@@ -1,0 +1,25 @@
+# FX07 — the relay, published twice: one Worker, two host names.
+#
+# The editor binds a panel to one declared host (CAPABILITIES F11), so `ambientcg-materials.…` answers the materials
+# panel and `ambientcg-skyboxes.…` the skyboxes one. Both routes point at this Worker; nothing else is bound — no KV, no
+# D1, no queue — because the catalogue is in the bundle and the images are fetched live.
+name = "ambientcg-materials-relay"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# Publish with `wrangler deploy` once the domains exist; until then the defaults below are what the plugin declares.
+# routes = [
+#   { pattern = "ambientcg-materials.penteract.example", custom_domain = true },
+#   { pattern = "ambientcg-skyboxes.penteract.example", custom_domain = true },
+# ]
+
+[vars]
+MATERIAL_HOST = "ambientcg-materials.penteract.example"
+SKY_HOST = "ambientcg-skyboxes.penteract.example"
+PER_MINUTE = "30"
+
+# `wrangler dev` serves this locally on 127.0.0.1:8787; the Node shim in `dev.mjs` runs the same handler without
+# wrangler, for the end-to-end curls recorded in docs/EVIDENCE.md.
+[dev]
+port = 8787
+ip = "127.0.0.1"

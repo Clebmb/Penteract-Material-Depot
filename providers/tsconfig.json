@@ -1,0 +1,19 @@
+{
+  "extends": "../framework/tsconfig.json",
+  "compilerOptions": {
+    "resolveJsonModule": true,
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "ambientcg",
+    "polyhaven"
+  ],
+  "exclude": [
+    "ambientcg/*.test.ts",
+    "ambientcg/package.ts",
+    "polyhaven/*.test.ts",
+    "polyhaven/package.ts"
+  ]
+}

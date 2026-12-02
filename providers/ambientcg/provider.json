@@ -1,0 +1,160 @@
+{
+  "id": "morematerials.ambientcg",
+  "label": "AmbientCG Materials",
+  "homepage": "https://ambientcg.com",
+  "licence": {
+    "id": "CC0-1.0",
+    "url": "https://docs.ambientcg.com/license",
+    "credit": "Created using assets from ambientCG.com, CC0 1.0."
+  },
+  "source": {
+    "label": "ambientCG"
+  },
+  "kinds": ["material", "sky"],
+  "sizes": ["1K"],
+  "facets": {
+    "category": [
+      { "neutral": "bricks", "value": "Bricks" },
+      { "neutral": "concrete", "value": "Concrete" },
+      { "neutral": "fabric", "value": "Fabric" },
+      { "neutral": "ground", "value": "Ground" },
+      { "neutral": "leather", "value": "Leather" },
+      { "neutral": "metal", "value": "Metal" },
+      { "neutral": "paving-stones", "value": "PavingStones" },
+      { "neutral": "planks", "value": "Planks" },
+      { "neutral": "rock", "value": "Rock" },
+      { "neutral": "tiles", "value": "Tiles" },
+      { "neutral": "wood", "value": "Wood" },
+      { "neutral": "wood-floor", "value": "WoodFloor" },
+      { "neutral": "day", "value": "DaySkyHDRI" },
+      { "neutral": "day", "value": "DayEnvironmentHDRI" },
+      { "neutral": "day", "value": "MorningSkyHDRI" },
+      { "neutral": "evening", "value": "EveningSkyHDRI" },
+      { "neutral": "evening", "value": "EveningEnvironmentHDRI" },
+      { "neutral": "night", "value": "NightSkyHDRI" },
+      { "neutral": "night", "value": "NightEnvironmentHDRI" },
+      { "neutral": "indoor", "value": "IndoorEnvironmentHDRI" }
+    ],
+    "maps": [
+      { "neutral": "normal", "value": "normal" },
+      { "neutral": "displacement", "value": "displacement" },
+      { "neutral": "roughness", "value": "roughness" },
+      { "neutral": "ambient-occlusion", "value": "ambient-occlusion" },
+      { "neutral": "metalness", "value": "metalness" },
+      { "neutral": "opacity", "value": "opacity" },
+      { "neutral": "emission", "value": "emission" }
+    ],
+    "sort": [
+      { "neutral": "latest", "value": "latest" },
+      { "neutral": "popular", "value": "popular" }
+    ]
+  },
+  "relay": {
+    "host": "ambientcg-materials.penteract.example",
+    "hosts": {
+      "sky": "ambientcg-skyboxes.penteract.example"
+    },
+    "label": "AmbientCG Materials",
+    "purpose": "Search ambientCG's CC0 materials and skyboxes and fetch the one you choose. No account and no tracking.",
+    "purposes": {
+      "sky": "ambientCG's 2:1 skies arrive as tone-mapped LDR JPEG: no true HDR, and no lighting probe from the image."
+    }
+  },
+  "panels": {
+    "material": {
+      "title": "AmbientCG materials",
+      "search": {
+        "label": "Search materials",
+        "placeholder": "bricks, rock, fabric…"
+      },
+      "filters": [
+        {
+          "id": "category",
+          "label": "Category",
+          "param": "category",
+          "choices": [
+            { "value": "Bricks", "label": "Bricks" },
+            { "value": "Concrete", "label": "Concrete" },
+            { "value": "Fabric", "label": "Fabric" },
+            { "value": "Ground", "label": "Ground" },
+            { "value": "Leather", "label": "Leather" },
+            { "value": "Metal", "label": "Metal" },
+            { "value": "PavingStones", "label": "Paving stones" },
+            { "value": "Planks", "label": "Planks" },
+            { "value": "Rock", "label": "Rock" },
+            { "value": "Tiles", "label": "Tiles" },
+            { "value": "Wood", "label": "Wood" },
+            { "value": "WoodFloor", "label": "Wood floor" }
+          ]
+        },
+        {
+          "id": "maps",
+          "label": "Map set",
+          "param": "maps",
+          "choices": [
+            { "value": "normal", "label": "Normal map" },
+            { "value": "displacement", "label": "Displacement" },
+            { "value": "roughness", "label": "Roughness" },
+            { "value": "ambient-occlusion", "label": "Ambient occlusion" },
+            { "value": "metalness", "label": "Metalness" },
+            { "value": "opacity", "label": "Opacity" },
+            { "value": "emission", "label": "Emission" }
+          ]
+        },
+        {
+          "id": "sort",
+          "label": "Order",
+          "param": "sort",
+          "choices": [
+            { "value": "popular", "label": "Most downloaded" },
+            { "value": "latest", "label": "Newest first" }
+          ]
+        }
+      ]
+    },
+    "sky": {
+      "title": "AmbientCG skyboxes",
+      "search": {
+        "label": "Search skies",
+        "placeholder": "dawn, night, indoor…"
+      },
+      "filters": [
+        {
+          "id": "category",
+          "label": "Time of day",
+          "param": "category",
+          "choices": [
+            { "value": "DaySkyHDRI", "label": "Day sky" },
+            { "value": "DayEnvironmentHDRI", "label": "Day environment" },
+            { "value": "MorningSkyHDRI", "label": "Morning sky" },
+            { "value": "EveningSkyHDRI", "label": "Evening sky" },
+            { "value": "EveningEnvironmentHDRI", "label": "Evening environment" },
+            { "value": "NightSkyHDRI", "label": "Night sky" },
+            { "value": "NightEnvironmentHDRI", "label": "Night environment" },
+            { "value": "IndoorEnvironmentHDRI", "label": "Indoor" }
+          ]
+        },
+        {
+          "id": "sort",
+          "label": "Order",
+          "param": "sort",
+          "choices": [
+            { "value": "popular", "label": "Most downloaded" },
+            { "value": "latest", "label": "Newest first" }
+          ]
+        }
+      ]
+    }
+  },
+  "actions": {
+    "material": ["importMaterial", "applyMaterial"],
+    "sky": ["importSkybox"]
+  },
+  "tileUnits": 4,
+  "store": {
+    "api": "https://ambientcg.com/api/v3",
+    "get": "https://ambientcg.com/get",
+    "licenceUrl": "https://docs.ambientcg.com/license",
+    "attribution": "Created using assets from ambientCG.com, CC0 1.0."
+  }
+}

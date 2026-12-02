@@ -1,0 +1,24 @@
+# FX05: the framework's own gate. Typecheck, the contract suite, and generator determinism (asserted in the suite).
+name: framework
+
+on:
+  push:
+    paths: ["framework/**", ".github/workflows/framework.yml"]
+  pull_request:
+    paths: ["framework/**", ".github/workflows/framework.yml"]
+
+jobs:
+  framework:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: framework
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # No lockfile yet: the framework has no runtime dependencies, only the test toolchain.
+      - run: npm install --no-save --no-audit --no-fund typescript vitest
+      - run: npx tsc --noEmit -p tsconfig.json
+      - run: npx vitest run --reporter=dot

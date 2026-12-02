@@ -1,0 +1,121 @@
+{
+  "id": "materials",
+  "title": "Poly Haven textures",
+  "service": "materials",
+  "search": {
+    "label": "Search textures",
+    "placeholder": "brick, wood, fabric…"
+  },
+  "filters": [
+    {
+      "id": "category",
+      "label": "Category",
+      "param": "category",
+      "choices": [
+        {
+          "value": "brick-block",
+          "label": "Brick & block",
+          "facet": "category",
+          "neutral": "bricks"
+        },
+        {
+          "value": "stone",
+          "label": "Stone",
+          "facet": "category",
+          "neutral": "stone"
+        },
+        {
+          "value": "ground-terrain",
+          "label": "Ground & terrain",
+          "facet": "category",
+          "neutral": "ground"
+        },
+        {
+          "value": "wood",
+          "label": "Wood",
+          "facet": "category",
+          "neutral": "wood"
+        },
+        {
+          "value": "concrete",
+          "label": "Concrete",
+          "facet": "category",
+          "neutral": "concrete"
+        },
+        {
+          "value": "textiles-leather",
+          "label": "Textiles & leather",
+          "facet": "category",
+          "neutral": "textiles"
+        },
+        {
+          "value": "ceramic",
+          "label": "Ceramic",
+          "facet": "category",
+          "neutral": "ceramic"
+        },
+        {
+          "value": "metal",
+          "label": "Metal",
+          "facet": "category",
+          "neutral": "metal"
+        },
+        {
+          "value": "asphalt-bitumen",
+          "label": "Asphalt & bitumen",
+          "facet": "category",
+          "neutral": "asphalt"
+        },
+        {
+          "value": "plastic-rubber",
+          "label": "Plastic & rubber",
+          "facet": "category",
+          "neutral": "plastic"
+        },
+        {
+          "value": "organic",
+          "label": "Organic",
+          "facet": "category",
+          "neutral": "organic"
+        },
+        {
+          "value": "paper-card",
+          "label": "Paper & card",
+          "facet": "category",
+          "neutral": "paper"
+        }
+      ]
+    },
+    {
+      "id": "sort",
+      "label": "Order",
+      "param": "sort",
+      "choices": [
+        {
+          "value": "popular",
+          "label": "Most downloaded",
+          "facet": "sort",
+          "neutral": "popular"
+        },
+        {
+          "value": "latest",
+          "label": "Newest first",
+          "facet": "sort",
+          "neutral": "latest"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "id": "import-material",
+      "label": "Import",
+      "action": "importMaterial"
+    },
+    {
+      "id": "apply-material",
+      "label": "Apply to selection",
+      "action": "applyMaterial"
+    }
+  ]
+}
