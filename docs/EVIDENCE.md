@@ -1529,3 +1529,30 @@ next refresh carries whatever the store says and there is no decision in it.
 **Limit.** The gate now covers what a reviewer would act on, and the diagnostic names the differing fields, but a genuine
 content change still fails the job and needs `--update` plus a read of the diff. A popularity reshuffle large enough to
 change the `popular` sort order between refreshes would not be flagged.
+
+## FX16 — the docs truth pass (2026-12-02)
+
+The bullet asks that every README/panel claim name a task, file or command, that this file read in task order, and that a
+handoff state done/next/blocked/pinned build. Each claim was checked against the file that makes it true, not re-read for
+plausibility:
+
+| Claim | Checked against | Result |
+| --- | --- | --- |
+| `npm run chain` is “contract suite, fixture drift, both packs — no network” | `tooling/chain.mjs` | **wrong**, corrected: four steps, and steps 3–4 need an editor |
+| “runs two steps here … then says so” | same script, lines 73–78 | true but vague; now quotes the skip line |
+| 4,000,000 / 4,500,000 character ceilings | `src/editor/material-store.ts:43,53` | exact |
+| ceiling is stated in the panel `plugin-panel-ceiling` | `src/app/PluginPanel.tsx:729`, `tests/ambientcg-search.spec.ts:188` | exists |
+| relay: 30 a minute, 256 entries, 5-minute reuse | `framework/src/relay.ts:100,101,102` | exact |
+| credits: “Created using assets from ambientCG.com, CC0 1.0.” | `providers/ambientcg/provider.json`, editor packager | **declared, not rendered** — README now says so (F33) |
+| browser specs list | `tests/` | FX16's `material-depot-journey.spec.ts` was missing; added |
+| `snapshot 2026-12-01` example | `catalogue/material.json` `generatedAt` | hard-coded date, now `snapshot YYYY-MM-DD` |
+
+This file already read FX01 → FX16 in order with no section out of place (`grep -n "^## " docs/EVIDENCE.md`, 25 sections).
+`docs/HANDOFF.md` is new: done (table, one line per area with its file and command), next (bullets 5–6 and the count
+update), blocked (FX07's publish with no account or domain, pack/install needing an editor checkout, F35 recorded not
+fixed), and the pinned build — `penteract-editor` 0.1.0 at editor commit `17d97f4`, Node 22, with the plugin's provenance
+changes present in the editor working tree but uncommitted there.
+
+**Limit.** The panel strings themselves live in `provider.json` and the editor's `PluginPanel.tsx`; the pass checked the
+claims *about* them (limits, diagnostics, consent lines) rather than re-reading every rendered sentence, and F35 stands as
+the known case where the panel's wording (“Import & paint”) promises more than the code does when a selection is lost.

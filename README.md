@@ -8,7 +8,10 @@ consent prompt and request budget, so adding a third is an adapter rather than a
 Pick a material and it becomes a palette entry you can paint with; pick a sky and it becomes the panorama your
 environment renders. No account, no tracking, and only the image you choose is downloaded.
 
-- Licence: **CC0 1.0** (`https://docs.ambientcg.com/license`). "Created using assets from ambientCG.com, CC0 1.0."
+- Licence: **CC0 1.0** (`https://docs.ambientcg.com/license`), with the store's credit line — "Created using assets from
+  ambientCG.com, CC0 1.0." — declared in `providers/ambientcg/provider.json` and repeated in [ASSETS.md](ASSETS.md).
+  **It is declared, not rendered:** the packaged manifest carries only the licence id and the editor draws no credit
+  surface, so a person sees the line in these files, not in the panel (recorded as **F33** in `docs/CAPABILITIES.md`).
 - Two network hosts, one per kind — `ambientcg-materials.*` for materials, `ambientcg-skyboxes.*` for skies. The editor
   allows one service per host, so the plugin declares two services on the one relay.
 - One relay (`relay/`) is a Cloudflare Worker: it holds a snapshot of the store's catalogue, answers search, detail,
@@ -23,7 +26,7 @@ here.
 
 ```
 npm install
-npm run chain        # contract suite, fixture drift, both packs — no network
+npm run chain        # four steps: suite, drift, both packs, install-test — the last two need an editor above this directory
 npm test             # the same contract suite on its own
 npm run fixtures     # fail if a committed fixture drifted (npm run fixtures:update to accept)
 npm run verify:demo  # re-fetch one real asset through the relay and report drift
@@ -45,10 +48,12 @@ It prints one line per record — `ok`, `gone` (404/410), `changed:bytes`, `chan
 editor's material-library JSON (`penteract.materials.v1` in `localStorage`), or a plain array of records. The verifier
 never edits a record.
 
-`npm run chain` runs two steps here — the contract suite and fixture drift — and then says so: packing calls **Penteract's
-own packager** (`framework/tooling/pack.ts`), so this repository can check the sources but cannot build an archive, and the
-install-test needs an editor to install into. Inside Penteract the same script (`node .plugins/AmbientCG/tooling/chain.mjs`)
-runs all four: suite, drift, both packs, and the archive the third step packed installed into the real editor.
+`npm run chain` always runs four steps (`tooling/chain.mjs`): the contract suite, fixture drift, both packs, and the
+archive the third step packed installed into the real editor. It **discovers** the editor root — the nearest ancestor
+holding `tests/ambientcg-plugin.spec.ts` — and, from a clone with no editor above it, prints `[3/4] pack skipped: no editor
+checkout above this directory` and skips steps 3–4 with that reason instead of failing a checkout that could never run
+them. Packing is deliberately **Penteract's own packager** (`framework/tooling/pack.ts` calls it), so the archive tested is
+the archive the editor would install.
 
 ## What a person can do here, and the ceiling
 
@@ -65,7 +70,7 @@ runs all four: suite, drift, both packs, and the archive the third step packed i
 | Sky image | a 2:1 panorama, 1024–8192 px wide, ≤ 3 MB, ≤ 4,000,000 characters | `PLUGIN_SKYBOX_LIMITS` |
 
 **The catalogue is a snapshot, not a live index.** The relay reads the store once, keeps the result in memory for the life
-of the isolate, and stamps every card with the day it was read (`snapshot 2026-12-01`), so "17 night skies" means "17 in
+of the isolate, and stamps every card with the day it was read (`snapshot YYYY-MM-DD`), so "17 night skies" means "17 in
 that day's catalogue". A search still asks the store for its own totals; the page of results comes back through the relay.
 
 **No true HDR.** ambientCG ships its skyboxes as `.hdr`/`.exr` as well as tone-mapped JPEG; this plugin serves the
@@ -177,8 +182,14 @@ npx playwright test tests/ambientcg-skyboxes.spec.ts          # FX10: skyboxes e
 npx playwright test tests/ambientcg-search.spec.ts            # FX11: filters, states, keyboard, ceiling, timings
 npx playwright test tests/polyhaven-second-store.spec.ts      # FX12: two stores side by side, separate approvals
 npx playwright test tests/ambientcg-federation.spec.ts        # FX13: one fused grid, counts, routing, failure, stale
+npx playwright test tests/material-depot-journey.spec.ts       # FX16: clean profile → both stores → paint → offline reload
 ```
 
 The browser specs build the package, run the Worker locally (`relay/dev.mjs`) and proxy the two fixture hosts to it, so
 the bytes in the browser come from ambientCG through this relay. The published relay is FX07's open bullet: it needs a
 domain and credentials.
+
+`tooling/catalogue-diff.mjs` (`npm run catalogue:diff`) answers the question the drift gate leaves open: after a refresh,
+it names every field that differs from the committed snapshot — added or removed asset ids, and which asset fields changed
+— instead of making a reviewer read a megabyte of JSON. It is a diagnostic and always exits 0; `npm run fixtures` remains
+the gate.
