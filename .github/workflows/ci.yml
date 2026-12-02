@@ -30,8 +30,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - run: npm install --no-audit --no-fund
+          node-version: 22
+          cache: npm
+      # `npm ci` against the committed lockfile: the first attempt used `npm install` on Node 20's npm 10.8, which crashed
+      # with "Cannot read properties of null (reading 'edgesOut')" before touching this project's code.
+      - run: npm ci --no-audit --no-fund
       - name: Contract suite and fixture drift
         run: node tooling/chain.mjs
       - name: Typecheck the providers
@@ -44,8 +47,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - run: npm install --no-audit --no-fund
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
       - name: Refresh ambientCG's catalogue, politely
         run: node tooling/catalogue-refresh.mjs
       - name: The snapshot changed — review it, then run `npm run fixtures:update`
