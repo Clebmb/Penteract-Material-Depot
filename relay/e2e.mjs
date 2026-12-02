@@ -6,6 +6,10 @@
  * script exits non-zero if anything fails.
  *
  *   node relay/e2e.mjs [baseUrl]
+ *
+ * The last check spends the per-client budget on purpose, so a second run within the same minute would 429 from its first
+ * request onward (ten cascading failures that look like ten bugs). The script therefore waits out any `retry-after` the
+ * relay reports before it starts, once, for at most a minute and a half.
  */
 const BASE = process.argv[2] ?? "http://127.0.0.1:8787";
 const MATERIAL = process.env.MATERIAL_HOST ?? "ambientcg-materials.penteract.example";
@@ -41,6 +45,17 @@ const dims = (bytes) => {
   }
   return { format: "unknown", width: 0, height: 0 };
 };
+
+// A spent bucket is state, not a defect: wait it out before the first real check. `/v1/health` is deliberately not
+// rate-limited (it is how a client asks whether the relay is alive at all), so the probe has to touch a counted route.
+{
+  const probe = await ask(MATERIAL, "/v1/search?q=");
+  if (probe.status === 429) {
+    const wait = Math.min(Number(probe.headers.get("retry-after") ?? 60) || 60, 90) + 1;
+    console.log(`waiting ${wait}s — the previous run spent the per-client budget`);
+    await new Promise((resolve) => setTimeout(resolve, wait * 1000));
+  }
+}
 
 const json = async (host, path, init) => {
   const response = await ask(host, path, init);
@@ -93,11 +108,15 @@ let wood = [];
   const metalIds = (metal?.assets ?? []).map((asset) => asset.id);
   check(metalIds.length === 24 && metalIds.every((id) => !wood.includes(id)), "two-queries", `metal=${metalIds?.length} overlap=${metalIds.filter((id) => wood.includes(id)).length}`);
   const { body: bricks } = await json(MATERIAL, "/v1/search?q=&category=Bricks");
-  const categories = new Set((bricks?.assets ?? []).map((asset) => asset.subtitle));
+  // A card's subtitle is `category · licence · size` (`Bricks · CC0 · 1K`), so this asserts the shape rather than the bare
+  // word it used to be. Asserting `subtitle === "Bricks"` was a check that had quietly rotted into a red herring: the
+  // facet itself was fine, every card carried `Bricks · CC0 · 1K`, and the only thing wrong was the expectation.
+  const subtitles = new Set((bricks?.assets ?? []).map((asset) => asset.subtitle));
+  const categories = new Set([...subtitles].map((subtitle) => String(subtitle).split(" · ")[0]));
   check(
     bricks?.assets?.length > 0 && categories.size === 1 && categories.has("Bricks"),
     "facet",
-    `category=Bricks total=${bricks?.total} page=${bricks?.assets?.length} subtitles=${[...categories].join(",")}`,
+    `category=Bricks total=${bricks?.total} page=${bricks?.assets?.length} subtitles=${[...subtitles].join(",")}`,
   );
 }
 

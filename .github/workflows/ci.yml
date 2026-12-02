@@ -58,6 +58,22 @@ jobs:
       # rather than skipping it.
       - name: Verify provenance against the store
         run: node tooling/verify-demo.mjs
+      # FX07's twelve checks, against the relay's own local shim. They were run by hand for months and one of them rotted
+      # (`facet` still demanded a bare `Bricks` subtitle after cards became `Bricks · CC0 · 1K`) without anyone noticing, so
+      # they run here now, where the network exists and a red result is visible.
+      - name: The relay's own twelve checks
+        run: |
+          node relay/dev.mjs > "$RUNNER_TEMP/relay.log" 2>&1 &
+          relay=$!
+          for _ in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -H 'x-relay-host: ambientcg-materials.penteract.example' http://127.0.0.1:8787/v1/health || true)
+            [ "$code" = "200" ] && break
+            sleep 2
+          done
+          node relay/e2e.mjs
+          status=$?
+          kill "$relay" 2>/dev/null || true
+          exit "$status"
       - name: The snapshot changed — review it, then run `npm run fixtures:update`
         run: |
           node tooling/fixture-digests.mjs || status=$?

@@ -1607,3 +1607,30 @@ in 5.1 min: `a failing or stale source costs only its own row` died with `browse
 first test's early attempts hit `ERR_CONNECTION_REFUSED` at `127.0.0.1:5173` before the dev server finished booting. Both
 tests pass when re-run, so the crash is recorded as an environment failure (Chromium on this machine, twelve consecutive
 browser-heavy tests), not as a plugin defect — and it is not presented as a green full-suite run, because it was not one.
+
+## FX16 — FX07's twelve checks, re-run and put on CI (2026-12-02)
+
+Closing the roadmap meant re-running the locally-proven FX07 claim, and the twelve checks were **not** green: `facet` failed
+with `subtitles=Bricks · CC0 · 1K`. The relay was right and the check had rotted — it still demanded a bare `Bricks` subtitle
+after cards became `category · licence · size`. Nothing ran it on a schedule, so a red check sat in the repository looking
+like evidence.
+
+Two repairs, both in `relay/e2e.mjs`:
+
+- `facet` asserts the shape (`category · licence · size`, one distinct value, first segment `Bricks`) instead of an exact
+  string that stopped being true.
+- The script now waits out its own budget: the last check spends the 30/minute bucket on purpose, so a second run within
+  the same minute 429'd from its first request and reported **ten** failures that looked like ten bugs (`allowed=0 then 429
+  retry-after=38`). The probe has to be a counted route — `/v1/health` is deliberately not rate-limited, so probing it
+  reported 200 while search was already refusing. Back-to-back runs now read:
+
+```
+waiting 61s — the previous run spent the per-client budget
+ok   health … search … cache-hit … two-queries … facet … detail … material.jpg … sky.jpg … preview.png … refusals … image-cached … rate-limit
+E2E_RESULT failures=0
+```
+
+`.github/workflows/ci.yml`'s `refresh` job now starts `relay/dev.mjs`, waits for health, runs `node relay/e2e.mjs`, and stops
+the shim — so the check that rotted runs where a red result is visible.
+
+**Limit.** The checks are against the local shim, not a deployed Worker: publishing is still FX07's blocked half.
