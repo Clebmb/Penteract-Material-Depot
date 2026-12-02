@@ -6,11 +6,18 @@
  * from exactly this: `.example` hosts are refused, a purpose may not exceed 140 characters, and `plugin.json` may not
  * be supplied as content because the packager writes it.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { PLUGIN_ICON_BYTES, packagePlugin, pluginImageSize, readPluginPackage } from "../../../../src/plugins/package";
 import { generatePlugin, type ProviderFile } from "../../framework/src/generate.js";
 import { materialSwatchIcon } from "./icon.js";
+
+/**
+ * The packager and reader here are the **editor's**, so this suite runs only where the editor is above the checkout;
+ * in the plugin's own repository it skips with a reason (`tooling/chain.mjs`'s install step follows the same rule).
+ */
+const EDITOR = path.resolve(import.meta.dirname, "../../../../src/plugins");
+const editor = existsSync(path.join(EDITOR, "package.ts")) ? await import("../../../../src/plugins/package") : null;
 
 const read = <T>(path: string): T => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8")) as T;
 
@@ -30,21 +37,21 @@ const pack = (file: ProviderFile) => {
   const icon = materialSwatchIcon(256);
   // `plugin.json` is the packager's to write; handing it in is refused, which the builder handles the same way.
   const { "plugin.json": _manifest, ...content } = generated.files;
-  const built = packagePlugin({
+  const built = editor!.packagePlugin({
     manifest: generated.manifest,
     files: { ...content, "icons/icon.png": icon },
   });
   return { generated, icon, built };
 };
 
-describe("FX08 the ambientCG package", () => {
+describe.skipIf(!editor)("FX08 the ambientCG package", () => {
   const { generated, icon, built } = pack(installable);
 
   it("packs and reads back with no problems", () => {
     expect(built.ok, built.ok ? "" : built.problems.map((problem) => problem.message).join("\n")).toBe(true);
     if (!built.ok) return;
     expect(built.contents.sha256).toMatch(/^[0-9a-f]{64}$/);
-    const back = readPluginPackage(built.bytes);
+    const back = editor!.readPluginPackage(built.bytes);
     expect(back.ok, back.ok ? "" : back.problems.map((problem) => problem.message).join("\n")).toBe(true);
     if (!back.ok) return;
     expect(back.contents.manifest.id).toBe(provider.id);
@@ -79,9 +86,9 @@ describe("FX08 the ambientCG package", () => {
   });
 
   it("ships an icon the editor accepts", () => {
-    const shape = pluginImageSize(icon);
+    const shape = editor!.pluginImageSize(icon);
     expect(shape).toEqual({ format: "png", width: 256, height: 256 });
-    expect(icon.length).toBeLessThanOrEqual(PLUGIN_ICON_BYTES);
+    expect(icon.length).toBeLessThanOrEqual(editor!.PLUGIN_ICON_BYTES);
     expect([...icon.subarray(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
   });
 

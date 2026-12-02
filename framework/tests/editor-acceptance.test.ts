@@ -4,12 +4,26 @@
  * This is stronger than eyeballing the JSON — it is the same code path an install takes when it validates
  * `plugin.json`, `services/*`, `panels/*` and `slots/*`. A generated field the editor would refuse fails here.
  */
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { parsePluginManifest } from "../../../../src/plugins/manifest";
-import { readPluginServiceDescriptor } from "../../../../src/plugins/services";
-import { readPluginPanelDescriptor } from "../../../../src/plugins/panels";
-import { readPluginSlotDescriptor } from "../../../../src/plugins/slots";
 import { generatePlugin, type ProviderFile } from "../src/generate.js";
+
+/**
+ * These four readers belong to the **editor**, so this suite runs only where the editor is above the checkout. In the
+ * plugin's own repository (where `src/` is Penteract's, not ours) it skips with a reason instead of failing on an import
+ * that was never there — the same rule `tooling/chain.mjs` follows for its install step.
+ */
+const EDITOR = path.resolve(import.meta.dirname, "../../../../src/plugins");
+const hasEditor = existsSync(path.join(EDITOR, "manifest.ts"));
+const readers = hasEditor
+  ? {
+      manifest: await import("../../../../src/plugins/manifest"),
+      services: await import("../../../../src/plugins/services"),
+      panels: await import("../../../../src/plugins/panels"),
+      slots: await import("../../../../src/plugins/slots"),
+    }
+  : null;
 
 const provider: ProviderFile = {
   id: "morematerials.ambientcg",
@@ -41,9 +55,9 @@ const provider: ProviderFile = {
   },
 };
 
-describe("FX05 generated package accepted by the editor's readers", () => {
+describe.skipIf(!readers)("FX05 generated package accepted by the editor's readers", () => {
   const plugin = generatePlugin(provider);
-  const parsed = parsePluginManifest(JSON.parse(plugin.files["plugin.json"]!));
+  const parsed = readers!.manifest.parsePluginManifest(JSON.parse(plugin.files["plugin.json"]!));
   const manifest = parsed.manifest;
 
   it("parses as a v2 manifest with two declared services and no executable entry", () => {
@@ -59,21 +73,21 @@ describe("FX05 generated package accepted by the editor's readers", () => {
 
   it("accepts every generated service descriptor", () => {
     for (const path of ["services/materials.json", "services/skyboxes.json"]) {
-      const read = readPluginServiceDescriptor(JSON.parse(plugin.files[path]!), path, manifest);
+      const read = readers!.services.readPluginServiceDescriptor(JSON.parse(plugin.files[path]!), path, manifest);
       expect(read.ok, read.ok ? "" : read.message).toBe(true);
     }
   });
 
   it("accepts every generated panel and slot", () => {
     for (const path of ["panels/materials.json", "panels/skyboxes.json"]) {
-      const read = readPluginPanelDescriptor(JSON.parse(plugin.files[path]!), path, manifest);
+      const read = readers!.panels.readPluginPanelDescriptor(JSON.parse(plugin.files[path]!), path, manifest);
       expect(read.ok, read.ok ? "" : read.message).toBe(true);
     }
     for (const path of ["slots/materials.json", "slots/skyboxes.json"]) {
-      const read = readPluginSlotDescriptor(JSON.parse(plugin.files[path]!), path, manifest);
+      const read = readers!.slots.readPluginSlotDescriptor(JSON.parse(plugin.files[path]!), path, manifest);
       expect(read.ok, read.ok ? "" : read.message).toBe(true);
     }
-    const sky = readPluginPanelDescriptor(JSON.parse(plugin.files["panels/skyboxes.json"]!), "panels/skyboxes.json", manifest);
+    const sky = readers!.panels.readPluginPanelDescriptor(JSON.parse(plugin.files["panels/skyboxes.json"]!), "panels/skyboxes.json", manifest);
     expect(sky.ok && sky.panel.actions.map((action) => action.action)).toEqual(["importSkybox"]);
   });
 });
