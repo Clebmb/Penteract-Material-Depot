@@ -10,8 +10,33 @@
  *   RELAY_PORT=8803 MATERIAL_HOST=polyhaven-materials.example.com \
  *     node .plugins/AmbientCG/providers/polyhaven/dev.mjs
  */
-import { createServer } from "node:http";
-import worker from "../../.cache/relay/poly-worker.mjs";
+import fs from "node:fs";
+import path from "node:path";
+
+// This shim serves a bundle built earlier, which makes a stale bundle invisible: the relay answers with whatever the last
+// build said. It cost a wrong number once (`/v1/health` reported 873 textures after the store had 874), so a bundle older
+// than this store's own sources now stops the shim instead of lying through it.
+const here = import.meta.dirname;
+const bundle = path.join(here, "../../.cache/relay/poly-worker.mjs");
+const newest = Math.max(
+  ...fs
+    .readdirSync(here)
+    .filter((name) => name.endsWith(".ts"))
+    .map((name) => fs.statSync(path.join(here, name)).mtimeMs),
+);
+if (!fs.existsSync(bundle)) {
+  console.error("providers/polyhaven/dev.mjs: no bundle at .cache/relay/poly-worker.mjs — build it first:");
+  console.error("  npx esbuild providers/polyhaven/relay.ts --bundle --platform=neutral --format=esm --outfile=.cache/relay/poly-worker.mjs");
+  process.exit(1);
+}
+if (fs.statSync(bundle).mtimeMs < newest) {
+  console.error("providers/polyhaven/dev.mjs: the bundle is older than providers/polyhaven/*.ts, so it would answer with old code — rebuild it:");
+  console.error("  npx esbuild providers/polyhaven/relay.ts --bundle --platform=neutral --format=esm --outfile=.cache/relay/poly-worker.mjs");
+  process.exit(1);
+}
+
+const { createServer } = await import("node:http");
+const { default: worker } = await import("../../.cache/relay/poly-worker.mjs");
 
 const port = Number(process.env.RELAY_PORT ?? "8803") || 8803;
 

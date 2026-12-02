@@ -16,8 +16,12 @@ export interface Env {
   readonly PER_MINUTE?: string;
 }
 
-/** The catalogue's size when this was measured (2026-12-01); the panel's health line reports it. */
-const TEXTURES = 873;
+/**
+ * The catalogue's size when this was measured — 873 on 2026-12-01, **874 on 2026-12-02**. The store adds textures over
+ * time and the panel's health line reports this number, so it is a dated measurement rather than a live call: health has to
+ * stay cheap, and asking the store from it would spend the same request budget the panels need.
+ */
+const TEXTURES = 874;
 
 /** The day this isolate read the catalogue. A snapshot date, not a promise about tomorrow's catalogue. */
 const READ_AT = new Date().toISOString().slice(0, 10);

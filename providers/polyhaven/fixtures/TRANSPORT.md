@@ -9,7 +9,7 @@ documentation that was not also checked with a request.
 | --- | --- |
 | `GET https://api.polyhaven.com/types` | **200**, 29 B, `["hdris","textures","models"]`, `access-control-allow-origin: *` |
 | `GET https://api.polyhaven.com/assets?t=materials` | **400**, 75 B — the type is `textures`, not `materials` |
-| `GET https://api.polyhaven.com/assets?t=textures` | **200**, **859,181 B**, 873 records |
+| `GET https://api.polyhaven.com/assets?t=textures` | **200**, **860,103 B**, 874 records (re-measured 2026-12-02; the first capture read 859,181 B / 873) |
 | `GET https://api.polyhaven.com/assets?t=hdris` | **200**, **1,079,732 B**, 1,000 records |
 | `GET https://api.polyhaven.com/info/bricks_11?t=hdris` | **404**, `No asset with id bricks_11` |
 | `GET https://api.polyhaven.com/files/church_bricks_02` | **200**, 29,555 B |

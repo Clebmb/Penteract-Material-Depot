@@ -7,7 +7,7 @@ are the same for both: if a store needs a change outside its own folder, that is
 | Store | Plugin id | Hosts | Kinds | Search | Import | Licence | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **ambientCG** | `morematerials.ambientcg` | `ambientcg-materials.*`, `ambientcg-skyboxes.*` | material, sky | the store's own `/api/v3/assets` filtered into a bundled snapshot | a 1K ZIP ranged for its `_Color` member; a 2K ZIP ranged for `_TONEMAPPED` | CC0 1.0 | 2,047 materials, 440 HDRIs; tokenised CDN links cached ten minutes |
-| **Poly Haven** | `morematerials.polyhaven` | `polyhaven-materials.*` | material | an index over the store's whole catalogue (`/assets?t=textures`, 873 rows, cached 10 min) | one CDN file: `diff_png[…].jpg`, or `Diffuse[…].jpg` on older textures (F31), at `1K` or `2K` — 2K only while the listed size fits the storable 2,999,982 B, refused by name otherwise (F30) | CC0 1.0 | textures only — no sky fits the editor (measured: `providers/polyhaven/LICENCE.md`) |
+| **Poly Haven** | `morematerials.polyhaven` | `polyhaven-materials.*` | material | an index over the store's whole catalogue (`/assets?t=textures`, 874 rows on 2026-12-02, cached 10 min) | one CDN file: `diff_png[…].jpg`, or `Diffuse[…].jpg` on older textures (F31), at `1K` or `2K` — 2K only while the listed size fits the storable 2,999,982 B, refused by name otherwise (F30) | CC0 1.0 | textures only — no sky fits the editor (measured: `providers/polyhaven/LICENCE.md`) |
 
 ## The contract, in one paragraph
 

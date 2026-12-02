@@ -7,7 +7,7 @@
  *
  * Three store facts shaped this file:
  *
- * 1. **There is no search endpoint.** `GET /assets?t=textures` returns the whole catalogue — 873 textures in 859,181 B
+ * 1. **There is no search endpoint.** `GET /assets?t=textures` returns the whole catalogue — 874 textures in 860,103 B (2026-12-02)
  *    (1,000 HDRIs in 1,079,732 B) — with `name`, `tags`, `categories`, `category`, `download_count` and
  *    `date_published` on every row. So the search is an index over that catalogue, cached for ten minutes, and the
  *    filters are answered here rather than by the store. The framework's contract does not say where a store's search

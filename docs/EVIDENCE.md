@@ -1694,3 +1694,42 @@ with a JPEG SOI. CI's `refresh` job runs it on the schedule, beside the ambientC
 **Limit.** Four samples, not the 874-texture catalogue: a store change that only affects some textures (as F31 did) can still
 slip through if none of the four is one of them. Broadening it would cost 874 `/files` requests and break the politeness
 budget the rest of this project keeps.
+
+## FX16 — a health number, a stale bundle, and two guards (2026-12-02)
+
+The docs truth pass had left one number unchallenged: Poly Haven's catalogue size. It matters, because unlike ambientCG's
+snapshot it is read live, and the relay reports it on `/v1/health` from a **constant**:
+
+```ts
+// providers/polyhaven/relay.ts, before
+/** The catalogue's size when this was measured (2026-12-01); the panel's health line reports it. */
+const TEXTURES = 873;
+```
+
+The store lists **874** textures today in **860,103 B** (measured), so the panel's health line was under-reporting by one,
+and five documents repeated the same figure as if current (`docs/ADAPTERS.md`, `providers/polyhaven/README.md`, the adapter's
+header comment, `TRANSPORT.md`, and `ROADMAP.md`'s FX12 note). The constant is now **874**, with a comment that says it is a
+**dated measurement** rather than a live call — health has to stay cheap, and asking the store from it would spend the same
+request budget the panels need. The docs now read `874 … (2026-12-02)` where they describe today, and `TRANSPORT.md` records
+both captures (`859,181 B / 873` then `860,103 B / 874`). The fixture lock was updated for that file.
+
+Rebuilding the shim's bundle to see the change exposed the second, larger problem: `providers/polyhaven/dev.mjs` serves
+`.cache/relay/poly-worker.mjs`, so a stale bundle answers **old code silently** — the rebuilt source said 874 while health
+went on saying 873. It now refuses to start when the bundle is missing or older than `providers/polyhaven/*.ts`:
+
+```
+$ touch providers/polyhaven/adapter.ts && node providers/polyhaven/dev.mjs
+providers/polyhaven/dev.mjs: the bundle is older than providers/polyhaven/*.ts, so it would answer with old code — rebuild it:
+  npx esbuild providers/polyhaven/relay.ts --bundle --platform=neutral --format=esm --outfile=.cache/relay/poly-worker.mjs
+$ echo $?
+1
+```
+
+**Verified:** rebuilt bundle → `{"ok":true,"provider":"polyhaven","catalogue":{"count":874,…}}`; the guard exits 1 on a
+stale bundle and starts normally on a fresh one (exit 0, listening); offline suite **80 passed | 3 skipped**; fixtures match;
+the browser spec that drives this shim (`tests/polyhaven-second-store.spec.ts`, which builds the bundle itself before
+spawning it) is re-run below.
+
+**Limit.** 874 is a measurement, not a contract — the store will add textures, and the number will be wrong again between
+releases. Making it live would mean health touching the store, which this project has decided against; the date in the
+comment is the honest alternative.

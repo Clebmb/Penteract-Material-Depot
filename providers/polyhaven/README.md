@@ -6,7 +6,7 @@ editor knows this store's name, and `tests/polyhaven-second-store.spec.ts` shows
 
 - Licence: **CC0 1.0** (`https://polyhaven.com/license`). "Assets from Poly Haven (polyhaven.com), CC0 1.0."
 - One host, `polyhaven-materials.*`, because this store offers **textures only**.
-- Search is an index over the store's whole catalogue (873 textures, 859,181 B), cached ten minutes; `category` and `sort`
+- Search is an index over the store's whole catalogue (874 textures, 860,103 B, measured 2026-12-02), cached ten minutes; `category` and `sort`
   are answered by the adapter because the API has no search endpoint.
 - A material import is one CDN file: `diff_png["1k"].jpg`, 1024×1024, 769 KB for `church_bricks_02`.
 
