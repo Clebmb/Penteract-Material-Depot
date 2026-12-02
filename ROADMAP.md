@@ -1096,7 +1096,7 @@ and the route actually used.
       packs, then the ambientCG archive installed into the real editor — run here, **4 of 4 steps in 56 s**, with
       `PLUGIN_EVIDENCE archive=morematerials.ambientcg-0.1.0.penteract-plugin.zip` proving the installed file is the
       packed one (`PLUGIN_ARCHIVE` seam in `tests/ambientcg-plugin.spec.ts`; before it, the spec rebuilt its own archive, so
-      “install-test the archive” would have tested a second build). Fixture drift is real: `tooling/fixture-digests.mjs`
+      “install-test the archive” would have tested a second build). FX07’s twelve relay checks run there too (`node relay/e2e.mjs` against `relay/dev.mjs`), after one of them was found rotted — `facet` still demanded a bare `Bricks` subtitle after cards became `Bricks · CC0 · 1K`; the check now asserts the shape and the script waits out the rate-limit budget its own last check spends. Fixture drift is real: `tooling/fixture-digests.mjs`
       records sha256 of both catalogues, both `provider.json`s and Poly Haven's two notes in `tooling/fixtures.lock.json`
       and fails naming every drifted file (`--update` accepts). Politeness is the builder's own (one request a second, a
       descriptive `User-Agent`, cached answers), **and the truth pass found the `Retry-After` half missing**: `withRetry`
