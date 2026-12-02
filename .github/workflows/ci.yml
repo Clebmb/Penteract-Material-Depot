@@ -59,4 +59,8 @@ jobs:
       - name: Verify provenance against the store
         run: node tooling/verify-demo.mjs
       - name: The snapshot changed — review it, then run `npm run fixtures:update`
-        run: node tooling/fixture-digests.mjs
+        run: |
+          node tooling/fixture-digests.mjs || status=$?
+          # Say *what* changed, so the reviewer is not left diffing a megabyte of JSON by eye.
+          node tooling/catalogue-diff.mjs
+          exit "${status:-0}"

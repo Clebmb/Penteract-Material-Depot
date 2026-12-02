@@ -14,7 +14,8 @@
     "verify:demo": "node tooling/verify-demo.mjs",
     "fixtures": "node tooling/fixture-digests.mjs",
     "fixtures:update": "node tooling/fixture-digests.mjs --update",
-    "catalogue:refresh": "node tooling/catalogue-refresh.mjs"
+    "catalogue:refresh": "node tooling/catalogue-refresh.mjs",
+    "catalogue:diff": "node tooling/catalogue-diff.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.0",
