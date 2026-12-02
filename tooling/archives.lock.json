@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "files": {
+    "morematerials.ambientcg-0.1.0.penteract-plugin.zip": {
+      "size": 11218,
+      "sha256": "9864b0572d35793fe684755e3ee9ea593f4642e1041b8cfddf0dca357a7556d7"
+    },
+    "morematerials.polyhaven-0.1.0.penteract-plugin.zip": {
+      "size": 12996,
+      "sha256": "4e5b5e24c3c6c1f8f1b4e1db8edf60a3f517786571c31b1e2a605a361ebd0f28"
+    }
+  }
+}

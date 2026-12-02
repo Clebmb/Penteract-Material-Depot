@@ -112,6 +112,9 @@ for (const archive of [`${AMBIENT}-0.1.0.penteract-plugin.zip`, `${POLY}-0.1.0.p
   }
   console.log(`  packed ${archive} — ${size} bytes`);
 }
+// The sizes and digests `docs/EVIDENCE.md` quotes are facts about this build output, so they are checked here rather than
+// remembered: one of them (12,939 B → 12,996 B) had already gone stale before anything noticed.
+run("archive digests", "node tooling/archive-digests.mjs", PLUGIN);
 
 if (skipE2E || !REPO) {
   const why = skipE2E ? "--skip-e2e" : "no editor checkout above this directory (standalone plugin repo)";

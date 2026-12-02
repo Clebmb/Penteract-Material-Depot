@@ -168,6 +168,7 @@ The archive is built by the editor's own packager, so the thing that is tested i
 cd .plugins/AmbientCG
 npx esbuild providers/ambientcg/package.ts --bundle --platform=node --format=esm --outfile=.cache/build/package.mjs
 node .cache/build/package.mjs --host <materials-host> --sky-host <skies-host>
+node tooling/archive-digests.mjs   # compare both archives against tooling/archives.lock.json
 ```
 
 ## Tests

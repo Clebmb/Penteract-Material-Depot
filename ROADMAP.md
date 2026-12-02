@@ -1164,7 +1164,7 @@ and the route actually used.
       both palette categories, and `offlineAsks=0` after a reload with all three hosts aborted. One revoke is the
       federation suite's mid-merge test, re-run alone (**2 passed, 2.5 min**): `FX15_MIDMERGE both=24 ambient=12 poly=12
       afterRevoke=ambient:24+poly:0 askedAfter=ambientcg-materials.fixture-plugins.com` — the revoked store's cards go and
-      the other store's stay. *Honest note:* a first pass at all twelve federation tests gave `11 passed, 1 failed`
+      the other store's stay. Chain step 3 now also checks both archives against `tooling/archives.lock.json` (`tooling/archive-digests.mjs`), because a digest this file quoted had gone stale (Poly Haven 12,939 → 12,996 B once the packaged manifest carried both declared sizes). *Honest note:* a first pass at all twelve federation tests gave `11 passed, 1 failed`
       (`browserContext.newPage: Target crashed`); both tests pass when re-run, so it is recorded as an environment failure,
       not dressed up as a green full-suite run.
 

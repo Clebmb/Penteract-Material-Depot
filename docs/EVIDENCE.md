@@ -1634,3 +1634,34 @@ E2E_RESULT failures=0
 the shim — so the check that rotted runs where a red result is visible.
 
 **Limit.** The checks are against the local shim, not a deployed Worker: publishing is still FX07's blocked half.
+
+## FX16 — the archives the docs cite, checked rather than remembered (2026-12-02)
+
+Re-checking the closing chain's own outputs found a documented fact that had gone stale: the Poly Haven archive is
+**12,996 B / `4e5b5e24c3c6…`**, not the **12,939 B / `67293c9c…`** three places in this file quote. Packing is deterministic
+— two consecutive packs are byte-identical, and the zip entries carry a fixed `1980-01-01` timestamp — so this is a real
+change to the build output, not a clock: the packaged `services/materials.json` now carries
+`"path": "/v1/assets/{id}/material.jpg?size={size}"` with `"sizes": ["1K","2K"]` (Poly Haven declares two sizes), which is
+57 bytes more than the single-size manifest the old digest described. ambientCG is unchanged at **11,218 B /
+`9864b0572d35…`**, because it declares one size.
+
+The fix is a lock rather than a better memory. `tooling/archive-digests.mjs` records each archive's size and sha256 in
+`tooling/archives.lock.json`, and chain step 3 runs it after packing:
+
+```
+$ node tooling/archive-digests.mjs
+ok   morematerials.ambientcg-0.1.0.penteract-plugin.zip 11218 B 9864b0572d35…
+ok   morematerials.polyhaven-0.1.0.penteract-plugin.zip 12996 B 4e5b5e24c3c6…
+archive-digests: 2 archive(s) match tooling/archives.lock.json
+
+# a byte appended to the Poly Haven archive:
+archive-digests: 1 archive(s) differ from tooling/archives.lock.json:
+  · morematerials.polyhaven-0.1.0.penteract-plugin.zip: 12996 B 4e5b5e24c3c6… → 12997 B 391d7272846b…
+```
+
+Restoring the byte returns the check to green. The earlier “byte-identical to FX13's” sentences above are left as they were
+written — they were true of the archives at that moment — but they are no longer a description of today's build, and the
+lock is now the authority.
+
+**Limit.** The lock proves the archives match what was recorded; it cannot know whether a change was intended. A deliberate
+package change needs `--update`, a commit, and a matching correction to the digests quoted here.
