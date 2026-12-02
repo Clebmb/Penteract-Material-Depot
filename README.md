@@ -185,6 +185,9 @@ npx playwright test tests/polyhaven-second-store.spec.ts      # FX12: two stores
 npx playwright test tests/ambientcg-federation.spec.ts        # FX13: one fused grid, counts, routing, failure, stale
 npx playwright test tests/material-depot-journey.spec.ts       # FX16: clean profile → both stores → paint → offline reload
 
+`POLYHAVEN_LIVE=1 npx vitest run --root . providers/polyhaven/live.test.ts` asks the real Poly Haven API whether
+the shape this adapter relies on still holds (it is skipped in `npm test`, and runs in CI’s `refresh` job).
+
 The relay’s own twelve checks need a relay listening first — `node relay/dev.mjs`, then `node relay/e2e.mjs` (they also
 run in CI’s `refresh` job). The script waits out its own rate-limit budget, so it can be run twice in a row.
 ```

@@ -58,6 +58,11 @@ jobs:
       # rather than skipping it.
       - name: Verify provenance against the store
         run: node tooling/verify-demo.mjs
+      # Poly Haven is read live at runtime, so it can change shape between releases; F31 was exactly that. This runs the
+      # adapter's tripwire against the real API: a colour map under either key spelling, a JPEG under the editor's cap, and
+      # one download that is actually an image.
+      - name: Poly Haven, live
+        run: POLYHAVEN_LIVE=1 npx vitest run --root . providers/polyhaven/live.test.ts
       # FX07's twelve checks, against the relay's own local shim. They were run by hand for months and one of them rotted
       # (`facet` still demanded a bare `Bricks` subtitle after cards became `Bricks · CC0 · 1K`) without anyone noticing, so
       # they run here now, where the network exists and a red result is visible.

@@ -1665,3 +1665,32 @@ lock is now the authority.
 
 **Limit.** The lock proves the archives match what was recorded; it cannot know whether a change was intended. A deliberate
 package change needs `--update`, a commit, and a matching correction to the digests quoted here.
+
+## FX16 — Poly Haven, live, as a tripwire (2026-12-02)
+
+ambientCG is a snapshot that the weekly job refreshes and diffs. Poly Haven is **read live by the relay**, so its API can
+change shape between releases and break the shipped plugin before any test notices — which is exactly what F31 was (six
+brick textures refused because the colour map moved from `Diffuse` to `diff_png`). Nothing checked it live.
+
+Probed by hand first, against the real API today:
+
+```
+GET /assets?t=textures                     200  874 textures, 860,103 B
+GET /files/metal_plate                     Diffuse   1k: jpg 692,234 B · png 5,362,786 B
+GET /files/aerial_asphalt_01               Diffuse   1k: jpg 635,143 B · png 2,337,475 B
+GET /files/church_bricks_02                diff_png  1k: jpg 787,261 B · png 6,543,265 B
+```
+
+Both spellings are present, both resolutions, and the adapter's JPEG-first rule (`pickDiff`) selects 635–787 KB — inside the
+editor's per-image cap — where the PNG in the same entry would be 2.3–6.5 MB and over it. So the contract holds today; the
+risk is that it stops holding silently.
+
+`providers/polyhaven/live.test.ts` is the tripwire, skipped unless asked for so `npm test` stays offline:
+**3 passed (915 ms)** with `POLYHAVEN_LIVE=1`, and the offline suite reads `80 passed | 3 skipped (83)`. It asserts a
+catalogue of more than 500 textures, a colour map resolvable under either key for four ids drawn from the live catalogue,
+a `.jpg` URL whose recorded size is at or under `MAX_IMAGE_BYTES`, and one real download that answers `image/*` and starts
+with a JPEG SOI. CI's `refresh` job runs it on the schedule, beside the ambientCG refresh.
+
+**Limit.** Four samples, not the 874-texture catalogue: a store change that only affects some textures (as F31 did) can still
+slip through if none of the four is one of them. Broadening it would cost 874 `/files` requests and break the politeness
+budget the rest of this project keeps.
