@@ -2,7 +2,7 @@
 
 Where this project stands, for whoever picks it up next. Every claim below names the file or command that makes it true.
 
-**Last updated:** 2026-12-02, at the end of FX16 — the roadmap is complete, 16 of 16 tasks.
+**Last updated:** 2026-12-03, after F35's fix and its tightening — the roadmap is complete, 16 of 16 tasks.
 
 ## Done
 
@@ -27,17 +27,28 @@ Closing pass (2026-12-02): `tooling/chain.mjs` **4 of 4 steps in 53 s** (suite, 
 step 3 wrote), the FX16 journey re-run (**1 passed, 1.5 min**: a material from each store, a sky, painted, saved, offline
 reload with `offlineAsks=0`), and one revoke (**2 passed, 2.5 min**: `FX15_MIDMERGE afterRevoke=ambient:24+poly:0`).
 
+**Then F35 was fixed and tightened (2026-12-03, editor side).** `Import & paint` paints the face the person picked even when
+the download outlives the aim: `Editor.lastSurfacePick` (`src/editor/editor.ts`) keeps the hit `select(hit)` was given,
+`applyImportedMaterial(editor, index, target = editor.selection)` (`src/plugins/actions.ts`) takes the surface the button is
+about, and both panels pass `selection ?? lastSurfacePick` (`src/app/PluginPanel.tsx`,
+`src/app/PluginFederatedPanel.tsx`). The tightening pass measured the clear instead of assuming it: browsing never touches
+`selection` (`picked=hit installed=hit approved=hit`); the one clear came from Escape → `Editor.action("clear")`, the
+editor's Deselect. So the pick is now dropped by every deliberate deselect — `select(null)`, `action("clear")`, and an
+object selection taking the surface's place — as well as by `newWorld`. **Green:** `tests/plugin-actions.test.ts` **16
+passed**, `npm run typecheck` 0, the journey **1 passed, 59.7 s** (`painted=plugin-morematerials.ambientcg-materials-bricks001`,
+`offlineAsks=0`), and `tests/ambientcg-federation.spec.ts -g "measures clicks"` **1 passed, 1.6 min** with its two-store
+branch strengthened to require the painted sentence (`clicksOneStore=4 clicksTwoStores=5`). See `docs/CAPABILITIES.md` F35
+for the measurement, the limits and the Poly Haven latency flake (3 of 4 journey runs, all after the F35 step passed).
+
 ## Next
 
-Nothing in the roadmap is waiting. Three named items are open, and each is somebody's decision rather than a missing
+Nothing in the roadmap is waiting. Two named items are open, and each is somebody's decision rather than a missing
 implementation:
 
 1. **Publish the relay (FX07).** Needs a Cloudflare account and the two real host names; then the fixture names in
    `provider.json` become the real ones and the browser suites can point at a public host.
 2. **Per-asset scale (F28).** A stated 0.4.0 gap: neither store publishes a physical size, so a per-asset `tileUnits`
    would be invented. Revisit if a store starts publishing one.
-3. **F35.** `Import & paint` loses its paint when the editor's selection is gone by the time the import resolves. It
-   belongs to the panel work, not to a new task.
 
 ## Blocked, and honestly
 
@@ -48,9 +59,6 @@ implementation:
 - **Pack and install only run inside Penteract.** `.plugins/` is git-ignored in the editor's tree (`.gitignore` line 30),
   so this repository cannot ship the editor's packager or its Playwright specs. `tooling/chain.mjs` discovers the editor
   root and skips steps 3–4 with a stated reason when there is none — that is a documented boundary, not a defect.
-- **F35 (recorded, not fixed).** `Import & paint` silently degrades to a plain import when the editor's selection is gone
-  by the time the import resolves. The material is stored and announced; it is simply not painted. `docs/CAPABILITIES.md`
-  carries it; the fix belongs to FX14's panel work.
 - **A browser crash under load (environment).** The first pass at all twelve federation tests in one process reported
   `11 passed, 1 failed` with `browserContext.newPage: Target crashed`; the test passes on its own, so this is Chromium on
   this machine rather than plugin code. Recorded in `docs/EVIDENCE.md` as it happened, not smoothed over.

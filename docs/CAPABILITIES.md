@@ -279,14 +279,47 @@ number instead of the backoff, falling back to the backoff when there is none. `
 The poly relay's own 429 path was unaffected (it answers the editor, not a builder). The remaining honesty note: nothing
 here proves the store *sends* `Retry-After` — only that we now honour it when it does.
 
-**F35 — `Import & paint` quietly becomes a plain import when the selection is gone (observed 2026-12-02).** Found while
-writing FX16's clean-profile journey. The spec picks a face, opens the quick library, walks into `All sources`, opens a card
-and presses `Import & paint`; the import lands and the notice reads “…as the active material”, but the surface still shows
-the default `concrete`. Picking the same face again, with the detail panel already open, makes the same button paint
+**F35 — `Import & paint` painted nothing once the selection was gone (observed 2026-12-02, fixed 2026-12-03).** Found while
+writing FX16's clean-profile journey. The spec picked a face, opened the quick library, walked into `All sources`, opened a
+card and pressed `Import & paint`; the import landed and the notice read “…as the active material”, but the surface still
+showed the default `concrete`. Picking the same face again, with the detail panel already open, made the same button paint
 (`painted=plugin-morematerials.ambientcg-materials-bricks001`).
 
-So the button is honest — it says which of the two it did — but a person who selected a face, then browsed a store for a
-minute, has no way to know the selection was dropped by the time they press it. Not fixed here: the fix is a product
-decision (keep the selection while the plugin UI is open, or say “nothing selected, imported only” with the reason and a
-way back), and FX14 owns that panel. The journey now re-picks deliberately and asserts `painted the selected surface`, so
-the paint half is tested rather than the import half being mistaken for it.
+**The cause is measurable, and it is not the shelf.** Probing the editor during the journey (2026-12-03) recorded every
+write that cleared `selection`, with its stack: `picked=hit installed=hit approved=hit` and **one** clear, from a `keydown`
+— `src/core/input.ts`'s Escape handler → `viewport.action` → `Editor.action` → the `if (action === "clear")` branch in
+`src/editor/editor.ts`. Opening the shelf, installing from it and opening a card never touch `selection`; the journey's own
+bare `Escape`, pressed with nothing open (the editor's Deselect), did. What F35 was really about still holds — the download
+takes long enough that the aim can move on, so a paint that read `editor.selection` only at paint time had nothing to paint.
+The product decision taken is F35's first option: the button paints the face the person picked.
+
+Three changes, all scoped to `Import & paint`:
+
+- **`Editor.lastSurfacePick`** (`src/editor/editor.ts`) records the hit in `select(hit)`. Every *deliberate* way of
+dropping a surface clears it: `select(null)`, Escape's `action("clear")`, an object selection replacing the surface
+(`clearSurfaceSelection`, the shared path behind `pickEntity`, `selectAllEntities`, and the group/decal/instance/subtree
+selections) and `newWorld` with the document. Panel work leaves it alone, which is the point.
+- **`applyImportedMaterial(editor, index, target = editor.selection)`** (`src/plugins/actions.ts`) takes the surface the
+  caller's button is about, so a paint that runs after an await cannot arrive at a null. Both panels pass
+  `props.editor.selection ?? props.editor.lastSurfacePick` when the button is pressed (`src/app/PluginPanel.tsx`,
+  `src/app/PluginFederatedPanel.tsx`); the store's own **Apply** still reads the live selection only.
+
+- **No paint after a deselect.** Escape with the viewport focused is a person saying “no surface”, so the remembered pick
+goes with it, and the same happens when an object takes the surface's place. The journey dropped its own stray Escape for
+exactly this reason: with nothing open, that keypress was the editor deselecting, not browsing.
+
+**Verified (2026-12-03, after the tightening).** `tests/plugin-actions.test.ts` **16 passed**, including “paints the surface
+captured before a slow import…” and “forgets the remembered pick when the surface is deselected or an object takes its
+place” (both then assert `applyImportedMaterial` refuses). The journey presses `Import & paint` with the pick live, clears
+`selection` right after the click, and raycasts the surface rather than trusting the notice — **1 passed, 59.7 s**,
+`painted=plugin-morematerials.ambientcg-materials-bricks001`, `offlineAsks=0`. Both panels were re-run in
+`tests/ambientcg-federation.spec.ts` (“measures clicks to a painted surface…”); its two-store branch now *requires* the
+painted sentence instead of accepting “…as the active material”, and it passed — **1 passed, 1.6 min**,
+`clicksOneStore=4 clicksTwoStores=5`. `tests/ambientcg-materials.spec.ts` **2 passed, 1.6 min**; `npm run typecheck` 0.
+
+**Limits.** The remembered pick is a surface and a face, not a lock: an edit between the pick and the paint could land the
+paint on whatever now occupies that cell (the editor's ordinary `paintHit` rules still refuse a non-solid cell, and Play
+mode refuses with “Switch to Edit mode first.”). It is per document — `newWorld` clears it. The journey is flaky against the
+live Poly Haven store: three of four runs in this pass saw its relay answer slower than the editor's 20-second request
+budget on the *store's own* import step (after the F35 step had already passed), and the fourth was green. That is a latency
+flake in the fixture path, not in the paint, and it is recorded rather than hidden.

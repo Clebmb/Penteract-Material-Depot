@@ -1733,3 +1733,114 @@ spawning it) was re-run after the guard: **2 passed, 1.3 min, exit 0**.
 **Limit.** 874 is a measurement, not a contract — the store will add textures, and the number will be wrong again between
 releases. Making it live would mean health touching the store, which this project has decided against; the date in the
 comment is the honest alternative.
+
+## F35 — `Import & paint` after the selection went (2026-12-03)
+
+The clean-profile journey had been re-picking the face just before pressing `Import & paint`, with a comment that browsing a
+store clears the editor's selection. The first run of the repaired spec asked the editor directly instead, and failed:
+
+```
+$ npx playwright test tests/material-depot-journey.spec.ts --reporter=line
+  1) … a clean profile: two stores installed and approved …
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: true
+    Received: false
+    > 350 |   expect(await page.evaluate(() => !!(window as any).__editor.selection)).toBe(true);
+```
+
+That run only proved the selection was gone at the card; the tightening pass asked *what* removed it. Instrumenting the
+editor's `selection` setter and walking the journey (2026-12-03) recorded exactly one clear, with its stack:
+
+```
+F35_PROBE picked=hit installed=hit approved=hit shelf=none federated=none searched=none card=none
+F35_PROBE_LOG ["at Editor.set [as selection] <- at Editor.action (src/editor/editor.ts) <- at Object.action
+  (src/renderer/viewport.ts) <- at ViewportInput.keydown (src/core/input.ts) <- at HTMLCanvasElement.<anonymous>"]
+```
+
+So browsing is innocent: installing, approving hosts, opening the shelf and opening a card all left `selection` live. The
+clear was the spec's own bare `Escape`, pressed while nothing was open — `src/core/input.ts`'s Escape handler runs
+`viewport.action` → `Editor.action` → the `if (action === "clear")` branch, the editor's Deselect. Repaired with a
+remembered pick that is dropped by every deliberate deselect, not just by `select(null):`
+
+```
+src/editor/editor.ts            select(hit) → this.lastSurfacePick = hit;  (select(null) and newWorld clear it)
+src/plugins/actions.ts          applyImportedMaterial(editor, index, target = editor.selection)
+src/app/PluginPanel.tsx         const target = props.editor.selection ?? props.editor.lastSurfacePick;
+src/app/PluginFederatedPanel.tsx const target = props.editor.selection ?? props.editor.lastSurfacePick;
+```
+
+The journey now clears `selection` on purpose after the click and proves the paint from the world (a raycast of the picked
+cell), not from the notice:
+
+```
+$ npx playwright test tests/material-depot-journey.spec.ts --reporter=line
+FX16_JOURNEY profile=clean installed=2 consents=3 approvals=3 buttons=material+sky skyEntry=straight-to-panel sources=2
+scope=morematerials.polyhaven:materials painted=plugin-morematerials.ambientcg-materials-bricks001 sky=1847207chars
+categories=Poly Haven+ambientCG downloads=ambientcg-materials,polyhaven-materials,ambientcg-skyboxes offlineAsks=0
+  1 passed (1.2m)
+e2e_exit=0
+
+$ npx playwright test tests/ambientcg-materials.spec.ts --reporter=line
+  2 passed (1.6m)
+e2e_exit=0
+
+$ npx vitest run tests/plugin-actions.test.ts
+  ✓ tests/plugin-actions.test.ts (15 tests) 27ms
+unit_exit=0
+
+$ npm.cmd run typecheck
+typecheck_exit=0
+```
+
+The new unit case (“paints the surface captured before a slow import, even when the editor dropped its selection”) also
+asserts that an explicit `null` still refuses, so a caller cannot paint by accident.
+
+**Limit.** The remembered pick is a surface and a face, not a lock: an edit between the pick and the paint could land it on
+whatever now occupies that cell, and the editor's ordinary `paintHit` refusals still apply (Play mode, non-solid cell).
+`newWorld` clears it. Both browser runs are against the editor working tree, not a commit.
+
+## F35 tightened — the deselect, and both panels re-proved (2026-12-03, second pass)
+
+The probe above changed the fix's shape. Two rules were missing, and both are about honesty rather than plumbing:
+
+```
+src/editor/editor.ts  clearSurfaceSelection() also clears lastSurfacePick (object selection replaces the surface)
+src/editor/editor.ts  action("clear") (Escape) now calls clearSurfaceSelection() instead of nulling the three fields
+```
+
+Without the first, picking an object after picking a face left a stale face to paint. Without the second, Escape — the
+editor's own Deselect — cleared `selection` but kept the remembered pick, so `Import & paint` would have painted a surface
+the person had just deselected. The journey also lost its stray `Escape` before opening the quick library: that keypress was
+the spec deselecting, not closing anything, and the spec now relies on the panels' own Escape handling.
+
+```
+$ npx vitest run tests/plugin-actions.test.ts
+  ✓ tests/plugin-actions.test.ts (16 tests) 46ms
+unit_exit=0
+
+$ npm.cmd run typecheck
+typecheck_exit=0
+
+$ npx playwright test tests/material-depot-journey.spec.ts --reporter=line
+FX16_JOURNEY profile=clean installed=2 consents=3 approvals=3 buttons=material+sky skyEntry=straight-to-panel sources=2
+scope=morematerials.polyhaven:materials painted=plugin-morematerials.ambientcg-materials-bricks001 sky=1847207chars
+categories=Poly Haven+ambientCG downloads=ambientcg-materials,polyhaven-materials,ambientcg-skyboxes offlineAsks=0
+  1 passed (59.7s)
+e2e_exit=0
+
+$ npx playwright test tests/ambientcg-federation.spec.ts -g "measures clicks" --reporter=line
+AMBIENTCG_FX14_MEASURE clicksOneStore=4 clicksTwoStores=5 paletteOpenMs=25 paletteRows=62 paletteFilterMs=118 rowsInCategory=22
+  1 passed (1.6m)
+e2e_exit=0
+```
+
+The federation assertion was strengthened for this run: the two-store branch used to accept “painted the selected surface”
+*or* “…as the active material”, which would let a paint that quietly stopped painting pass as covered. It now requires the
+painted sentence, so `clicksTwoStores=5` is evidence both panels painted, not just imported.
+
+**The flake, recorded.** Four journey runs in this pass: run 1 and run 3 failed at step 5 with
+`“polyhaven-materials.fixture-plugins.com” took longer than 20 seconds to answer.` — the *store's own* import, after the F35
+step had passed; run 2 reached the last assertion and failed on six `net::ERR_NAME_NOT_RESOLVED` console errors from the
+post-reload offline reroute; run 4 was green in 59.7 s. `curl` to `api.polyhaven.com` and `cdn.polyhaven.com` answered 200 in
+0.25 s and 0.85 s during the failure window, so the timeout is inside the relay path under load, not a broken store. None
+of it touches the paint, and the F35 step passed in all four runs; both panels' paint is proved by the federation run.
