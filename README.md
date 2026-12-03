@@ -61,13 +61,18 @@ the archive the editor would install.
 
 | Limit | Value | Where it comes from |
 | --- | --- | --- |
-| Results per page | **24** | the editor's `PLUGIN_SERVICE_DESCRIPTOR_LIMITS.pageSize`; the panel pages through the rest with **More** |
-| Filter choices per filter | **12** (the editor's cap); this store declares 12 categories for materials, 8 for skies | `PROVIDER_LIMITS.choices` |
+| Results per page | **24** | the default `limits.pageSize`; the panel pages through the rest with **More** |
+| Filter choices per filter | **12** (the default `limits.choices`); this store serves 12 categories for materials, 8 for skies | `PROVIDER_LIMITS.choices` |
 | Filter choices per store | a ready-made list in `provider.json` — every one is applied **server-side** as a query parameter | FX11 |
-| Tags on a card | 8, including the `snapshot YYYY-MM-DD` tag | `PLUGIN_SERVICE_DESCRIPTOR_LIMITS.tags` |
-| Material image | a 1K colour map, ≤ 4,000,000 data-URL characters (3 MB file) | `MATERIAL_TEXTURE_MAX_BYTES` |
-| Material library | 4,500,000 characters in total | `MATERIAL_LIBRARY_MAX_BYTES` |
-| Sky image | a 2:1 panorama, 1024–8192 px wide, ≤ 3 MB, ≤ 4,000,000 characters | `PLUGIN_SKYBOX_LIMITS` |
+| Tags on a card | 8, including the `snapshot YYYY-MM-DD` tag | the default `limits.tags` |
+| Material image | a 1K colour map, ≤ 4,000,000 data-URL characters (3 MB file) | the default `limits.material.imageChars` |
+| Material library | 4,500,000 characters of this plugin's imports | the default `limits.material.libraryChars` |
+| Sky image | a 2:1 panorama, 1024–8192 px wide, ≤ 3 MB, ≤ 4,000,000 characters | the default `limits.skybox` |
+
+Since 2026-12-03 a version-2 plugin declares these itself, in a `limits` block in `plugin.json` (Penteract's
+`docs/PLUGIN-FORMAT.md` §2.5): the editor enforces the declared numbers and keeps only structural rules. This store
+declares none, so it gets the defaults above — they are its own numbers now, not a ceiling the editor forces on it, and
+raising one is a change to this package, not to the editor.
 
 **The catalogue is a snapshot, not a live index.** The relay reads the store once, keeps the result in memory for the life
 of the isolate, and stamps every card with the day it was read (`snapshot YYYY-MM-DD`), so "17 night skies" means "17 in
