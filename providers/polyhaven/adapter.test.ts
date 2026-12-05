@@ -13,6 +13,7 @@ import {
   matches,
   parseCatalogue,
   pickDiff,
+  pickMap,
   rawOf,
   searchCatalogue,
   terms,
@@ -218,6 +219,29 @@ describe("Poly Haven's files", () => {
     expect(() => pickDiff({ diff_png: { "1k": { jpg: { url: "https://dl/1k.jpg", size: 787261 } } } }, "2K")).toThrow(
       /no 2K colour map/,
     );
+  });
+
+  it("serves the glTF normal, the unpacked roughness and AO, and refuses what a texture lacks", () => {
+    // The measured shape of `church_bricks_02` (F36): both normal spellings, unpacked Rough/AO, and the packed maps.
+    const measured = {
+      diff_png: { "1k": { jpg: { url: "https://dl/diff.jpg", size: 787261 } } },
+      nor_gl: {
+        "1k": { jpg: { url: "https://dl/nor.jpg", size: 924550 } },
+        "2k": { jpg: { url: "https://dl/nor2k.jpg", size: 3391297 } },
+      },
+      nor_dx: { "1k": { jpg: { url: "https://dl/nordx.jpg", size: 935301 } } },
+      Rough: { "1k": { jpg: { url: "https://dl/rough.jpg", size: 369775 } } },
+      AO: { "1k": { jpg: { url: "https://dl/ao.jpg", size: 516013 } } },
+    };
+    // `nor_gl` is the glTF tangent space; `nor_dx` is never served.
+    expect(pickMap(measured, "normalMap")).toEqual({ url: "https://dl/nor.jpg", size: 924550 });
+    expect(pickMap(measured, "roughnessMap")).toEqual({ url: "https://dl/rough.jpg", size: 369775 });
+    expect(pickMap(measured, "aoMap")).toEqual({ url: "https://dl/ao.jpg", size: 516013 });
+    // A 2K normal map is 3,391,297 B, over the 2,999,982 B envelope: refused by name, naming the 1K it can serve.
+    expect(() => pickMap(measured, "normalMap", "2K")).toThrow(/2K normal map .* 1K normal map instead/);
+    // A texture with only the DirectX spelling has no normal map this editor can use.
+    expect(() => pickMap({ nor_dx: measured.nor_dx }, "normalMap")).toThrow(/lists no normal map/);
+    expect(() => pickMap({ nor_gl: measured.nor_gl }, "aoMap")).toThrow(/lists no ambient occlusion map/);
   });
 
   it("reads a colour map and a thumbnail through the editor's own header checks", async () => {

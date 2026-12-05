@@ -1,0 +1,82 @@
+{
+  "id": "morematerials.texturecan",
+  "label": "TextureCan Materials",
+  "homepage": "https://www.texturecan.com",
+  "licence": {
+    "id": "CC0-1.0",
+    "url": "https://www.texturecan.com/about/",
+    "credit": "Textures from TextureCan (texturecan.com), CC0 1.0.",
+    "tag": "TextureCan · CC0 1.0"
+  },
+  "source": {
+    "label": "TextureCan"
+  },
+  "kinds": ["material"],
+  "sizes": ["1K", "2K"],
+  "materialArchive": {
+    "color": "_color_",
+    "maps": {
+      "normalMap": "_normal_opengl_",
+      "roughnessMap": "_roughness_",
+      "aoMap": "_ao_"
+    }
+  },
+  "facets": {
+    "category": [
+      { "neutral": "bricks", "value": "Bricks" },
+      { "neutral": "concrete", "value": "Concrete" },
+      { "neutral": "textiles", "value": "Fabrics" },
+      { "neutral": "ground", "value": "Ground" },
+      { "neutral": "stone", "value": "Marble" },
+      { "neutral": "metal", "value": "Metal" },
+      { "neutral": "organic", "value": "Plants" },
+      { "neutral": "plastic", "value": "Plastic" },
+      { "neutral": "other", "value": "Others" },
+      { "neutral": "ceramic", "value": "Tiles" },
+      { "neutral": "wood", "value": "Wood" }
+    ]
+  },
+  "relay": {
+    "host": "texturecan-materials.penteract.example",
+    "label": "TextureCan Materials",
+    "purpose": "Search TextureCan's CC0 textures and import a whole PBR set — colour, normal, roughness and AO — as one archive."
+  },
+  "panels": {
+    "material": {
+      "title": "TextureCan textures",
+      "search": {
+        "label": "Search textures",
+        "placeholder": "brick, wood, tiles…"
+      },
+      "filters": [
+        {
+          "id": "category",
+          "label": "Category",
+          "param": "category",
+          "choices": [
+            { "value": "Bricks", "label": "Bricks" },
+            { "value": "Concrete", "label": "Concrete" },
+            { "value": "Fabrics", "label": "Fabrics" },
+            { "value": "Ground", "label": "Ground" },
+            { "value": "Marble", "label": "Marble" },
+            { "value": "Metal", "label": "Metal" },
+            { "value": "Plants", "label": "Plants" },
+            { "value": "Plastic", "label": "Plastic" },
+            { "value": "Others", "label": "Others" },
+            { "value": "Tiles", "label": "Tiles" },
+            { "value": "Wood", "label": "Wood" }
+          ]
+        }
+      ]
+    }
+  },
+  "actions": {
+    "material": ["importMaterial", "applyMaterial"]
+  },
+  "tileUnits": 4,
+  "store": {
+    "listing": "https://www.texturecan.com",
+    "licenceUrl": "https://www.texturecan.com/about/",
+    "attribution": "Textures from TextureCan (texturecan.com), CC0 1.0."
+  }
+}

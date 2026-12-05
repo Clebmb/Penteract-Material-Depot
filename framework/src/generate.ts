@@ -5,18 +5,45 @@
  * in CI with one sentence instead of in someone's editor with a dropped contribution. Same input in, byte-identical
  * output out (the determinism check).
  */
-import { PROVIDER_ACTIONS, PROVIDER_LIMITS, type ProviderAction, type ProviderKind } from "./types.js";
+import {
+  MATERIAL_MAP_CHANNELS,
+  PROVIDER_ACTIONS,
+  PROVIDER_LIMITS,
+  type MaterialMapChannel,
+  type ProviderAction,
+  type ProviderKind,
+} from "./types.js";
 import { relayPaths } from "./relay.js";
 
 export interface ProviderFile {
   readonly id: string;
   readonly label: string;
   readonly homepage: string;
-  readonly licence: { readonly id: string; readonly url: string; readonly credit: string };
+  readonly licence: {
+    readonly id: string;
+    readonly url: string;
+    readonly credit: string;
+    /** F33/PH06: the credit a card shows, held to the editor's tag length so the panel can never drop it silently. */
+    readonly tag?: string;
+  };
   readonly source: { readonly label: string; readonly icon?: string; readonly accent?: string };
   readonly kinds: readonly ProviderKind[];
   readonly facets?: Readonly<Record<string, readonly { readonly neutral: string; readonly value: string }[]>>;
   readonly sizes?: readonly string[];
+  /**
+   * PH03: the extra maps this store serves per texture (`normalMap`, `roughnessMap`, `aoMap`). Omitted means one image per
+   * texture — every provider written before this existed — and the generated descriptor then carries no `download.maps`.
+   */
+  readonly materialMaps?: readonly MaterialMapChannel[];
+  /**
+   * PH10: a store that publishes a set as one zip declares the entries here instead of `materialMaps`; the generator
+   * writes it as the descriptor's `download.archive` and points `download.path` at the relay's `/set.zip` route. The two
+   * shapes refuse each other, because one download cannot be both one image per map and one archive.
+   */
+  readonly materialArchive?: {
+    readonly color: string;
+    readonly maps?: Readonly<Partial<Record<MaterialMapChannel, string>>>;
+  };
   readonly relay: {
     readonly host: string;
     /**
@@ -88,6 +115,8 @@ function buildManifest(
   provider: ProviderFile,
   services: readonly { id: string; host: string; label: string; purpose: string }[],
 ) {
+  // F33/PH06: a credit tag longer than the editor's tag cap would be dropped at the panel, so it is refused here.
+  if (provider.licence.tag !== undefined) checkText(provider.licence.tag, "The credit tag", 40);
   const actionWords = new Set(PROVIDER_ACTIONS);
   const tagSet = new Set(["utility", "ui"]);
   if (tagSet.has("material")) refuse("A store ships no materials of its own, so it must not carry the “material” tag.");
@@ -96,7 +125,7 @@ function buildManifest(
     manifestVersion: 2,
     id: provider.id,
     name: checkText(provider.label, "The plugin name", 80),
-    version: "0.1.0",
+    version: "0.2.0",
     summary: `Search ${provider.label} inside Penteract and use what you pick.`,
     author: { name: provider.label },
     license: provider.licence.id,
@@ -115,6 +144,26 @@ function buildService(provider: ProviderFile, kind: ProviderKind) {
   // Sizes are a material-import feature: a store's sky is one fixed panorama, so its path never carries a choice.
   const sizes =
     kind === "material" ? [...new Set((provider.sizes ?? []).map((entry) => entry.trim()).filter(Boolean))] : [];
+  // PH03: the same rule for maps — a sky has none, and an unknown channel is refused here rather than at install.
+  const maps = kind === "material" ? [...new Set((provider.materialMaps ?? []).map((entry) => entry.trim()).filter(Boolean))] : [];
+  for (const channel of maps)
+    if (!(MATERIAL_MAP_CHANNELS as readonly string[]).includes(channel))
+      refuse(`A material map must be one of ${MATERIAL_MAP_CHANNELS.join(", ")}, not “${channel}”.`);
+  // PH10: the archive shape. Every fragment is checked here so generation fails loudly rather than an install succeeding
+  // with an entry that matches nothing in the zip (the editor refuses a missing entry, but only when someone imports).
+  const archive = kind === "material" ? provider.materialArchive : undefined;
+  if (archive) {
+    if (maps.length)
+      refuse(
+        "The provider declares both materialMaps and materialArchive; a store ships either one image per map or one archive that holds them, not both.",
+      );
+    checkText(archive.color, "The archive's colour entry", 120);
+    for (const [channel, fragment] of Object.entries(archive.maps ?? {})) {
+      if (!(MATERIAL_MAP_CHANNELS as readonly string[]).includes(channel))
+        refuse(`An archive map must be one of ${MATERIAL_MAP_CHANNELS.join(", ")}, not “${channel}”.`);
+      checkText(fragment, `The archive's ${channel} entry`, 120);
+    }
+  }
   return {
     id: paths.slot,
     // The panel names a manifest service, and `resolvePluginPanel` finds the descriptor whose id equals that name, so
@@ -130,10 +179,41 @@ function buildService(provider: ProviderFile, kind: ProviderKind) {
     detail: { path: paths.detail, fields: { id: "id", title: "title", subtitle: "subtitle", image: "image", tags: "tags" } },
     download: {
       // FX14: two declared sizes mean the panel offers a selector, so the path has to carry the choice; one size stays
-      // exactly today's single request.
-      path: sizes.length > 1 ? `${paths.download}?size={size}` : paths.download,
+      // exactly today's single request. PH10: an archive store fetches its zip from the relay's own route instead.
+      path: archive
+        ? sizes.length > 1
+          ? `${paths.archive}?size={size}`
+          : paths.archive
+        : sizes.length > 1
+          ? `${paths.download}?size={size}`
+          : paths.download,
       tileUnits: provider.tileUnits ?? 4,
       ...(sizes.length > 1 ? { sizes } : {}),
+      // PH03: one template per declared map, carrying the same `{size}` choice as the colour map when there is one.
+      // PH10: an archive carries the maps inside it, so it declares entry fragments rather than templates.
+      ...(archive
+        ? {
+            archive: {
+              color: archive.color.trim(),
+              ...(archive.maps && Object.keys(archive.maps).length
+                ? {
+                    maps: Object.fromEntries(
+                      Object.entries(archive.maps).map(([channel, fragment]) => [channel, String(fragment).trim()]),
+                    ),
+                  }
+                : {}),
+            },
+          }
+        : maps.length
+          ? {
+              maps: Object.fromEntries(
+                maps.map((channel) => [
+                  channel,
+                  sizes.length > 1 ? `${paths.map(channel as MaterialMapChannel)}?size={size}` : paths.map(channel as MaterialMapChannel),
+                ]),
+              ),
+            }
+          : {}),
     },
   };
 }

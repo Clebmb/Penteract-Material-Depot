@@ -27,6 +27,7 @@
 import { createCache, createLimiter, withRetry } from "../../framework/src/catalogue.js";
 import { checkMaterialImage, readImageHeader } from "../../framework/src/image.js";
 import type {
+  MaterialMapChannel,
   NormalisedImage,
   ProviderAdapter,
   ProviderCard,
@@ -247,6 +248,57 @@ export function pickDiff(files: unknown, requested?: string): { url: string; siz
   throw new Error("Poly Haven lists no 1K or 2K JPEG colour map for this texture.");
 }
 
+/**
+ * PH03: the map each channel comes from, and what a refusal calls it. `nor_gl` is the glTF/OpenGL tangent space the
+ * renderer draws with; `nor_dx` is DirectX and is never served. `Rough` and `AO` are the unpacked maps: the packed `arm`
+ * and `rough_ao` publish no channel order, so using them would be a guess (F36).
+ */
+const MAP_KEYS: Readonly<Record<MaterialMapChannel, readonly string[]>> = Object.freeze({
+  normalMap: ["nor_gl"],
+  roughnessMap: ["Rough"],
+  aoMap: ["AO"],
+});
+
+const MAP_LABEL: Readonly<Record<MaterialMapChannel, string>> = Object.freeze({
+  normalMap: "normal map",
+  roughnessMap: "roughness map",
+  aoMap: "ambient occlusion map",
+});
+
+/** One extra map at 1K unless 2K was asked for, as a JPEG, refused by name when the store has none or it is too large. */
+export function pickMap(
+  files: unknown,
+  channel: MaterialMapChannel,
+  requested?: string,
+): { url: string; size: number } {
+  if (!isRecord(files)) throw new Error("Poly Haven listed no files for this texture.");
+  const label = MAP_LABEL[channel];
+  const keys = MAP_KEYS[channel] ?? [];
+  const key = keys.find((entry) => isRecord(files[entry]));
+  const map = key ? files[key] : undefined;
+  if (!isRecord(map))
+    throw new Error(`Poly Haven lists no ${label} (${keys.map((entry) => `“${entry}”`).join(" or ")}) for this texture, so this texture has no ${label} to import.`);
+  const order = /^2k$/i.test(requested ?? "") ? ["2k", "1k"] : ["1k", "2k"];
+  const sizes = order.filter((size) => isRecord(map[size]));
+  if (/^2k$/i.test(requested ?? "") && !sizes.includes("2k"))
+    throw new Error(`Poly Haven lists no 2K ${label} for this texture, so a 2K import cannot be honoured.`);
+  for (const size of sizes) {
+    const entry = map[size] as Record<string, unknown>;
+    const jpg = entry["jpg"];
+    if (!isRecord(jpg)) continue;
+    const url = text(jpg["url"]);
+    const bytes = Number(jpg["size"]);
+    if (!url) continue;
+    if (Number.isFinite(bytes) && bytes > MAX_IMAGE_BYTES)
+      throw new Error(
+        `Poly Haven's ${size.toUpperCase()} ${label} for this texture is ${Math.round(bytes / 1024)} KB; the material library stores at most ${Math.round(MAX_IMAGE_BYTES / 1024)} KB per image (base64 adds a third), so ` +
+          (size === "1k" ? `this texture cannot be imported with its ${label}.` : `import the 1K ${label} instead.`),
+      );
+    return { url, size: Number.isFinite(bytes) ? bytes : 0 };
+  }
+  throw new Error(`Poly Haven lists no 1K or 2K JPEG ${label} for this texture.`);
+}
+
 export interface PolyHavenOptions {
   readonly fetch?: typeof fetch;
   readonly now?: () => number;
@@ -325,6 +377,22 @@ export function createPolyHavenAdapter(options: PolyHavenOptions = {}): Provider
     return { bytes, format: read.header.format, width: read.header.width, height: read.header.height };
   };
 
+  /** PH03: one extra map, proved the way the colour map is (bytes, header, the material image caps). */
+  const materialMap = async (
+    id: string,
+    channel: MaterialMapChannel,
+    size?: string,
+  ): Promise<NormalisedImage> => {
+    await find(id, "material");
+    const map = pickMap(await filesOf(id), channel, size);
+    const bytes = await download(map.url, `the ${MAP_LABEL[channel]} of “${id}”`);
+    const read = readImageHeader(bytes);
+    if (!read.ok) throw new Error(read.message);
+    const shape = checkMaterialImage(read.header);
+    if (!shape.ok) throw new Error(shape.message);
+    return { bytes, format: read.header.format, width: read.header.width, height: read.header.height };
+  };
+
   return {
     id: "polyhaven",
     label: providerFile.label,
@@ -335,6 +403,9 @@ export function createPolyHavenAdapter(options: PolyHavenOptions = {}): Provider
     facets: (providerFile.facets ?? {}) as Readonly<Record<string, readonly ProviderFacetValue[]>>,
     // FX14: the store publishes `diff_png` at 1k and 2k; the 1K file is 787,261 B and the 2K one is usually 2–4 MB.
     sizes: providerFile.sizes as readonly string[],
+    // PH03: `/files/<id>` lists `nor_gl`, `Rough` and `AO` beside the colour map, so a texture is a set.
+    materialMaps: (providerFile.materialMaps ?? []) as readonly MaterialMapChannel[],
+    materialMap,
 
     async search(input) {
       return searchCatalogue(await catalogue(input.kind), input);

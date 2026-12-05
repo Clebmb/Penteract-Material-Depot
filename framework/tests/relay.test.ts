@@ -39,6 +39,22 @@ describe("FX05 relay", () => {
     expect(adapter.calls).toEqual(["search:material:2:stone:"]);
   });
 
+  it("renders the store's declared credit on every card (F33/PH06)", async () => {
+    const adapter = fakeAdapter({
+      licence: {
+        id: "CC0-1.0",
+        url: "https://fake.example.com/licence",
+        credit: "Made with assets from the fake store, CC0 1.0.",
+        tag: "Fake store · CC0 1.0",
+      },
+    });
+    const { relay } = relayFor(adapter);
+    const body = (await (await get(relay, MATERIAL_HOST, "/v1/search?q=stone")).json()) as {
+      assets: { tags: string[] }[];
+    };
+    expect(body.assets[0]!.tags).toContain("Fake store · CC0 1.0");
+  });
+
   it("asks each host for its own kind", async () => {
     const { relay, adapter } = relayFor();
     const sky = (await (await get(relay, SKY_HOST, "/v1/search?q=dawn")).json()) as any;
@@ -51,6 +67,36 @@ describe("FX05 relay", () => {
     const body = (await (await get(relay, MATERIAL_HOST, "/v1/search?q=&category=bricks&unknown=1")).json()) as any;
     expect(adapter.calls).toEqual(["search:material:1::bricks"]);
     expect(body.total).toBe(2);
+  });
+
+  it("serves a store's set archive as bytes, and refuses what is not a zip (PH10)", async () => {
+    const zip = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2, 3, 4]);
+    const adapter = fakeAdapter({
+      materialArchive: { color: "_color_" },
+      materialZip: async () => ({ bytes: zip, contentType: "application/zip" }),
+    });
+    const response = await get(relayFor(adapter).relay, MATERIAL_HOST, "/v1/assets/stone-001/set.zip");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("application/zip");
+    expect(response.headers.get("access-control-allow-origin")).toBe("*");
+    expect(new Uint8Array(await response.arrayBuffer()).byteLength).toBe(zip.byteLength);
+
+    // A sky host has no sets, and a store that ships single images has no archive route at all.
+    const sky = await get(relayFor(adapter).relay, SKY_HOST, "/v1/assets/stone-001/set.zip");
+    expect(sky.status).toBe(404);
+    expect(((await sky.json()) as { error: string }).error).toContain("belongs to a materials host");
+    const none = await get(relayFor().relay, MATERIAL_HOST, "/v1/assets/stone-001/set.zip");
+    expect(none.status).toBe(404);
+    expect(((await none.json()) as { error: string }).error).toContain("no set archive");
+
+    // A 200 that is really an HTML error page must not look like a set.
+    const page = fakeAdapter({
+      materialArchive: { color: "_color_" },
+      materialZip: async () => ({ bytes: new TextEncoder().encode("<html>nope</html>"), contentType: "application/zip" }),
+    });
+    const bad = await get(relayFor(page).relay, MATERIAL_HOST, "/v1/assets/stone-001/set.zip");
+    expect(bad.status).toBe(502);
+    expect(((await bad.json()) as { error: string }).error).toContain("did not answer with a zip archive");
   });
 
   it("serves detail, both images and health, with the right types", async () => {
@@ -75,6 +121,32 @@ describe("FX05 relay", () => {
       catalogue: { count: 3, generatedAt: "2026-12-01T00:00:00.000Z" },
     });
     expect(health.catalogue.now).toBeTypeOf("string");
+  });
+
+  it("serves a texture's extra maps, and refuses a channel the store does not declare", async () => {
+    const { relay, adapter } = relayFor();
+    const normal = await get(relay, MATERIAL_HOST, "/v1/assets/stone-001/map/normalMap");
+    expect(normal.status).toBe(200);
+    expect(normal.headers.get("content-type")).toBe("image/png");
+    expect(adapter.calls).toContain("map:stone-001:normalMap:");
+
+    const big = await get(relay, MATERIAL_HOST, "/v1/assets/stone-001/map/normalMap?size=2K");
+    expect(big.status).toBe(200);
+    expect(adapter.calls).toContain("map:stone-001:normalMap:2K");
+
+    // `aoMap` is a real channel the editor knows, but this store does not serve it: 404, listing what it does serve.
+    const undeclared = await get(relay, MATERIAL_HOST, "/v1/assets/stone-001/map/aoMap");
+    expect(undeclared.status).toBe(404);
+    expect(((await undeclared.json()) as any).error).toContain("offers normalMap, roughnessMap");
+
+    // A texture without the map: the store's own sentence, and a 404 rather than a 502 that would blame the store.
+    const missing = await get(relay, MATERIAL_HOST, "/v1/assets/stone-002/map/normalMap");
+    expect(missing.status).toBe(404);
+    expect(((await missing.json()) as any).error).toContain("No normalMap");
+
+    // A sky host never serves a texture's maps, whatever its adapter can do.
+    const skyHost = await get(relay, SKY_HOST, "/v1/assets/stone-001/map/normalMap");
+    expect(skyHost.status).toBe(404);
   });
 
   it("passes an import size to the store, and refuses one it does not declare", async () => {

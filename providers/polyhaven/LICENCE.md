@@ -35,3 +35,18 @@ store cannot serve a sky to this editor without a downscaling proxy that does no
 
 An admission that says "materials only" is a real one: `provider.json` declares `kinds: ["material"]`, so the editor never
 offers a Poly Haven sky button, and `sky()` answers with the measurement rather than a stack trace.
+
+## The skies decision (PH05, 2026-12-03)
+
+Two roads existed: **(a)** keep the store materials-only and say so in these terms, or **(b)** resample a panorama down to
+something the editor can embed. **(a) is taken.**
+
+(b) means a decoder inside the relay. `framework/src/relay.ts` never decodes an image: it checks the header, the byte
+length and the dimensions in the JSON and passes the bytes through. A downscaler would turn that pass-through into an
+image processor running on the operator's Worker, for every panorama requested — a new dependency, a new failure mode and
+a new bill, and the 3 MB / 8,192 px envelope above would have to fit in its output. Nothing user-visible changes with (a):
+the panel never shows a Poly Haven sky slot, which is measured by the generator test that no sky is produced for a
+materials-only kind.
+
+Revisit (b) only if a decoder lands. Then the numbers in the table above are the target it has to meet, and the admission
+gets rewritten rather than quietly loosened.

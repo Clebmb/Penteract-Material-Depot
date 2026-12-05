@@ -8,12 +8,15 @@
   },
   "include": [
     "ambientcg",
-    "polyhaven"
+    "polyhaven",
+    "texturecan"
   ],
   "exclude": [
     "ambientcg/*.test.ts",
     "ambientcg/package.ts",
     "polyhaven/*.test.ts",
-    "polyhaven/package.ts"
+    "polyhaven/package.ts",
+    "texturecan/*.test.ts",
+    "texturecan/package.ts"
   ]
 }

@@ -15,6 +15,14 @@ export type CardField = (typeof CARD_FIELDS)[number];
 export const PROVIDER_ACTIONS = ["importMaterial", "applyMaterial", "importSkybox"] as const;
 export type ProviderAction = (typeof PROVIDER_ACTIONS)[number];
 
+/**
+ * PH03: a texture's extra maps. The colour map is `material()`; these are what turn a scanned set into relief, finish
+ * and contact shadow. The names are the editor's own (`src/plugins/services.ts` accepts exactly these in a descriptor's
+ * `download.maps`), so one vocabulary runs from a store's adapter to the palette row.
+ */
+export const MATERIAL_MAP_CHANNELS = ["normalMap", "roughnessMap", "aoMap"] as const;
+export type MaterialMapChannel = (typeof MATERIAL_MAP_CHANNELS)[number];
+
 /** What the editor will accept from a descriptor, mirrored so generation refuses the same things install would. */
 export const PROVIDER_LIMITS = Object.freeze({
   id: 40,
@@ -32,6 +40,11 @@ export interface ProviderLicence {
   readonly id: string;
   readonly url: string;
   readonly credit: string;
+  /**
+   * F33/PH06: the credit as it appears on a card, short enough for the editor's 40-character tag. `credit` is the
+   * sentence a NOTICE or a README carries; this is the one a person actually sees while browsing.
+   */
+  readonly tag?: string;
 }
 
 export interface ProviderFacetValue {
@@ -103,6 +116,25 @@ export class ProviderNotFound extends Error {
   }
 }
 
+/**
+ * PH10: the entries a store's set archive holds, named by fragments of their names.
+ *
+ * A store that publishes a whole set as one zip declares this once; the generator writes it as the descriptor's
+ * `download.archive`, and the relay serves the zip itself at `/v1/assets/{id}/set.zip`. The editor is the one that opens
+ * the archive, so the relay never decompresses anything: it passes the store's own bytes through under the image cap.
+ */
+export interface ProviderArchive {
+  /** The entry whose name contains this is the colour map. */
+  readonly color: string;
+  readonly maps?: Readonly<Partial<Record<MaterialMapChannel, string>>>;
+}
+
+/** An archive on its way through the relay: bytes and the type it claims, never decoded. */
+export interface NormalisedArchive {
+  readonly bytes: Uint8Array;
+  readonly contentType: string;
+}
+
 export interface ProviderAdapter {
   readonly id: string;
   readonly label: string;
@@ -124,6 +156,21 @@ export interface ProviderAdapter {
   mapAsset(raw: RawAsset): ProviderCard;
   /** `size` is one of `sizes`; absent means the store's own default, which is today's single image. */
   material(id: string, size?: string): Promise<NormalisedImage>;
+  /**
+   * PH03: the extra maps this store serves for a texture. Declaring none — or omitting the field — means one image per
+   * texture, which is exactly what every store did before this existed; the generator writes `download.maps` from this
+   * list and the relay refuses any channel it does not name.
+   */
+  readonly materialMaps?: readonly MaterialMapChannel[];
+  /** One extra map, at the same `size` rule as `material()`. A channel not in `materialMaps` is never asked for. */
+  materialMap?(id: string, channel: MaterialMapChannel, size?: string): Promise<NormalisedImage>;
+  /**
+   * PH10: present when this store ships a set as one zip. The fragments are what the editor matches entries by, so a
+   * store whose entry names are not distinctive enough has to be specific here rather than in its adapter code.
+   */
+  readonly materialArchive?: ProviderArchive;
+  /** The zip itself, at the same `size` rule as `material()`. Declared only beside `materialArchive`. */
+  materialZip?(id: string, size?: string): Promise<NormalisedArchive>;
   sky(id: string): Promise<NormalisedImage>;
   /**
    * A small image a card can draw. Optional because a card may go without one, but a store that has thumbnails should

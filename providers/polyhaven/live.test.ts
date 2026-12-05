@@ -19,7 +19,7 @@ import { describe, expect, it } from "vitest";
 import { MAX_IMAGE_BYTES, pickDiff } from "./adapter.js";
 
 const LIVE = process.env.POLYHAVEN_LIVE === "1";
-const UA = "penteract-material-depot/0.1.0 (+https://github.com/Clebmb/Penteract-Material-Depot)";
+const UA = "penteract-material-depot/0.2.0 (+https://github.com/Clebmb/Penteract-Material-Depot)";
 const API = "https://api.polyhaven.com";
 
 const json = async (path: string) => {

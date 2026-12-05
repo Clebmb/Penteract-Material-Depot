@@ -2,6 +2,7 @@
  * FX05 — a fake store. The contract suite runs against this, not against a live host, so the framework is proved before
  * the first real adapter exists. It is deliberately dumb: three assets, two images, one facet.
  */
+import { ProviderNotFound } from "../src/types.js";
 import type { NormalisedImage, ProviderAdapter, RawAsset, SearchAnswer } from "../src/types.js";
 
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -70,6 +71,15 @@ export function fakeAdapter(overrides: Partial<ProviderAdapter> = {}): FakeStore
     },
     async material(id, size): Promise<NormalisedImage> {
       calls.push(`material:${id}:${size ?? ""}`);
+      return size === "2K"
+        ? { bytes: png(2048, 2048), format: "png", width: 2048, height: 2048 }
+        : { bytes: png(1024, 1024), format: "png", width: 1024, height: 1024 };
+    },
+    // PH03: two of the three maps, so the suite proves both a served channel and a refused one.
+    materialMaps: ["normalMap", "roughnessMap"],
+    async materialMap(id, channel, size): Promise<NormalisedImage> {
+      calls.push(`map:${id}:${channel}:${size ?? ""}`);
+      if (id === "stone-002") throw new ProviderNotFound(`No ${channel} for “${id}” in this store.`);
       return size === "2K"
         ? { bytes: png(2048, 2048), format: "png", width: 2048, height: 2048 }
         : { bytes: png(1024, 1024), format: "png", width: 1024, height: 1024 };

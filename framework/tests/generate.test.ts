@@ -30,6 +30,10 @@ const refusal = (mutate: (value: ProviderFile) => unknown): string => {
 };
 
 describe("FX05 generator", () => {
+  it("refuses a credit tag the panel could never draw (F33/PH06)", () => {
+    expect(refusal((value) => ({ licence: { ...value.licence, tag: "x".repeat(41) } }))).toContain("allows 40");
+  });
+
   it("lets one kind state its own service purpose", () => {
     const value = provider();
     const plugin = generatePlugin({
@@ -102,6 +106,47 @@ describe("FX05 generator", () => {
       panel: "skyboxes",
       source: { label: "ambientCG", icon: "icons/icon.png" },
     });
+  });
+
+  it("writes an archive descriptor for a store that ships one zip (PH10)", () => {
+    const service = JSON.parse(
+      generatePlugin({
+        ...provider(),
+        materialArchive: { color: "_color_", maps: { normalMap: "_normal_opengl_" } },
+      }).files["services/materials.json"]!,
+    );
+    expect(service.download).toEqual({
+      path: "/v1/assets/{id}/set.zip?size={size}",
+      tileUnits: 4,
+      sizes: ["1k", "2k"],
+      archive: { color: "_color_", maps: { normalMap: "_normal_opengl_" } },
+    });
+    // The two shapes are one answer each: an archive store has no per-map templates to fetch.
+    expect(service.download).not.toHaveProperty("maps");
+  });
+
+  it("refuses an archive beside per-map templates, and an empty entry (PH10)", () => {
+    expect(
+      refusal(() => ({ materialArchive: { color: "_color_" }, materialMaps: ["normalMap"] })),
+    ).toContain("either one image per map or one archive");
+    expect(refusal(() => ({ materialArchive: { color: "   " } }))).toContain(
+      "The archive's colour entry is missing",
+    );
+  });
+
+  it("writes one download template per declared map, and refuses a channel it does not know", () => {
+    const plugin = generatePlugin({ ...provider(), materialMaps: ["normalMap", "aoMap"] });
+    const service = JSON.parse(plugin.files["services/materials.json"]!);
+    // PH03: the same `{size}` choice as the colour map, one template per channel.
+    expect(service.download.maps).toEqual({
+      normalMap: "/v1/assets/{id}/map/normalMap?size={size}",
+      aoMap: "/v1/assets/{id}/map/aoMap?size={size}",
+    });
+    // A sky has no maps, so its descriptor never carries them even when the provider is a material store too.
+    expect(JSON.parse(plugin.files["services/skyboxes.json"]!).download).not.toHaveProperty("maps");
+    // A provider that declares no maps produces exactly the descriptor it always did.
+    expect(JSON.parse(generatePlugin(provider()).files["services/materials.json"]!).download).not.toHaveProperty("maps");
+    expect((refusal((value) => ({ ...value, materialMaps: ["bumpMap"] } as any))) as string).toContain("A material map must be one of");
   });
 
   it("is deterministic: the same provider in, byte-identical files out", () => {

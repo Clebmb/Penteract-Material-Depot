@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
+import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { normalise, verifyRecords } from "../../tools/verify.mjs";
+import { normalise, verifyRecords, zipEntry } from "../../tools/verify.mjs";
 
 /**
  * FX16 — the verifier's own drift cases, with the store injected.
@@ -42,7 +43,90 @@ const answering = (table: Record<string, () => Response>) => {
   return { calls, fetch };
 };
 
+/** A zip with **deflated** entries, the way a store ships one (CRC left at 0: this verifier checks the map, not the box). */
+const zipOf = (files: readonly { name: string; data: Buffer }[]): Buffer => {
+  const chunks: Buffer[] = [];
+  const central: Buffer[] = [];
+  let offset = 0;
+  for (const file of files) {
+    const name = Buffer.from(file.name, "utf8");
+    const body = deflateRawSync(file.data);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(8, 8);
+    local.writeUInt32LE(body.length, 18);
+    local.writeUInt32LE(file.data.length, 22);
+    local.writeUInt16LE(name.length, 26);
+    chunks.push(local, name, body);
+    const entry = Buffer.alloc(46);
+    entry.writeUInt32LE(0x02014b50, 0);
+    entry.writeUInt16LE(20, 4);
+    entry.writeUInt16LE(20, 6);
+    entry.writeUInt16LE(8, 10);
+    entry.writeUInt32LE(body.length, 20);
+    entry.writeUInt32LE(file.data.length, 24);
+    entry.writeUInt16LE(name.length, 28);
+    entry.writeUInt32LE(offset, 42);
+    central.push(entry, name);
+    offset += local.length + name.length + body.length;
+  }
+  const centralSize = central.reduce((total, part) => total + part.length, 0);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(files.length, 8);
+  end.writeUInt16LE(files.length, 10);
+  end.writeUInt32LE(centralSize, 12);
+  end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...chunks, ...central, end]);
+};
+
 describe("FX16 provenance verifier", () => {
+  it("checks one channel inside a store's archive, not the archive's own bytes (PH10)", async () => {
+    const colour = Buffer.from("paper_0037 colour");
+    const normal = Buffer.from("paper_0037 normal");
+    const archive = zipOf([
+      { name: "set/paper_0037_color_1k.jpg", data: colour },
+      { name: "set/paper_0037_normal_opengl_1k.png", data: normal },
+    ]);
+    const url = "https://sets.example.com/v1/assets/paper_0037/set.zip";
+    const digestOf = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
+    const archiveRecord = (entry: string, bytes: Buffer) => ({
+      key: `plugin-morematerials.texturecan-materials-paper_0037${entry.includes("normal") ? "/normalMap" : ""}`,
+      assetId: "paper_0037",
+      host: "sets.example.com",
+      provenance: {
+        assetId: "paper_0037",
+        host: "sets.example.com",
+        finalUrl: url,
+        bytes: bytes.length,
+        digest: digestOf(bytes),
+        entry,
+      },
+    });
+    const { fetch } = answering({ [url]: () => new Response(new Uint8Array(archive)) });
+
+    // A zip whose bytes would not match either map on its own, and two records that each name their entry.
+    const report = await verifyRecords(
+      [archiveRecord("set/paper_0037_color_1k.jpg", colour), archiveRecord("set/paper_0037_normal_opengl_1k.png", normal)],
+      { fetch },
+    );
+    expect(report.results.map((entry) => entry.status)).toEqual(["ok", "ok"]);
+    expect(report.results[0]!.detail).toContain("in set/paper_0037_color_1k.jpg");
+
+    // A map the store replaced reads as drift even though the archive still downloads.
+    // Same length as the entry the archive really holds, different bytes: a replaced map, not a resized one.
+    const changed = await verifyRecords([archiveRecord("set/paper_0037_color_1k.jpg", Buffer.from("paper_0037 flames"))], { fetch });
+    expect(changed.results[0]!.status).toBe("changed:image");
+
+    // An entry that is gone from the archive is named, not reported as a generic image change.
+    const missing = await verifyRecords([archiveRecord("set/paper_0037_roughness_1k.jpg", colour)], { fetch });
+    expect(missing.results[0]!.status).toBe("changed:entry");
+    expect(missing.results[0]!.detail).toContain("no entry “set/paper_0037_roughness_1k.jpg”");
+
+    // The reader itself, so a stored entry and a deflated one both come back whole.
+    expect(zipEntry(archive, "set/paper_0037_normal_opengl_1k.png").toString()).toBe("paper_0037 normal");
+  });
   it("reads a record whether it is flat or nested under `provenance`, and refuses one with no target", () => {
     const flat = normalise(record());
     const nested = normalise({ key: "plugin-x-y-z", provenance: record() });

@@ -66,13 +66,21 @@ the archive the editor would install.
 | Filter choices per store | a ready-made list in `provider.json` — every one is applied **server-side** as a query parameter | FX11 |
 | Tags on a card | 8, including the `snapshot YYYY-MM-DD` tag | the default `limits.tags` |
 | Material image | a 1K colour map, ≤ 4,000,000 data-URL characters (3 MB file) | the default `limits.material.imageChars` |
-| Material library | 4,500,000 characters of this plugin's imports | the default `limits.material.libraryChars` |
+| Material library | 4,500,000 characters of this plugin's imports | the default `limits.material.libraryChars`, itself capped by the browser's `localStorage` capacity |
 | Sky image | a 2:1 panorama, 1024–8192 px wide, ≤ 3 MB, ≤ 4,000,000 characters | the default `limits.skybox` |
 
 Since 2026-12-03 a version-2 plugin declares these itself, in a `limits` block in `plugin.json` (Penteract's
 `docs/PLUGIN-FORMAT.md` §2.5): the editor enforces the declared numbers and keeps only structural rules. This store
 declares none, so it gets the defaults above — they are its own numbers now, not a ceiling the editor forces on it, and
 raising one is a change to this package, not to the editor.
+
+**With one exception: the library.** `limits.material.libraryChars` is the one number in that table this plugin does not
+own outright. Imported materials have to survive a reload, the library persists in the browser's `localStorage`, and that
+capacity is a browser fact rather than a plugin default — so the editor keeps it as its own constant, written apart from
+the default it hands to an undeclared package. A declaration above it (4,500,000 characters in the editor measured today)
+is held to the browser's figure, and an import past it is refused naming that figure rather than one this store chose.
+Every other number in the table is this store's to raise; this one is this store's to raise only as far as a browser can
+keep it.
 
 **The catalogue is a snapshot, not a live index.** The relay reads the store once, keeps the result in memory for the life
 of the isolate, and stamps every card with the day it was read (`snapshot YYYY-MM-DD`), so "17 night skies" means "17 in

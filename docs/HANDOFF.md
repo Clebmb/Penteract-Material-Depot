@@ -2,13 +2,21 @@
 
 Where this project stands, for whoever picks it up next. Every claim below names the file or command that makes it true.
 
-**Last updated:** 2026-12-03, after F35's fix and its tightening — the roadmap is complete, 16 of 16 tasks.
+**Last updated:** 2026-12-03, after PH11: TextureCan is the **third** provider and the first that ships a set as one
+archive. `providers/texturecan/` (adapter, `unzip.ts`, `provider.json` with `materialArchive`, icon, package, relay, 8
+offline tests, an opt-in live tripwire, LICENCE and README) is packed by `tooling/chain.mjs` as
+`morematerials.texturecan-0.2.0.penteract-plugin.zip` (109,292 B) beside the other two. Its relay answers live: `set.zip`
+634,565 B for `paper_0037`, `material.jpg` 177,220 B from that archive, and `tests/texturecan-archive-store.spec.ts`
+imports that set in Chromium from **one** request (1 passed, 48.2 s, four maps on one row). That journey found an editor
+bug worth naming: the panel's channel boxes came from `download.maps` only, so an archive store offered no maps. §3b of the
+roadmap is where the store survey and PH12/PH13 (still blocked on their own measurements) live.
 
 ## Done
 
 | Area | State | Where it lives |
 | --- | --- | --- |
-| Framework | catalogue, relay routes, image/size checks, zip and generator; contract suite **80 tests** | `framework/`, `npm test` |
+| Framework | catalogue, relay routes (images, maps, `set.zip`), image/size checks, zip and generator; contract suite **102 tests** | `framework/`, `npm test` |
+| Providers | ambientCG, Poly Haven and **TextureCan** (first archive store); three archives packed by `npm run chain` | `providers/`, `tooling/chain.mjs` |
 | ambientCG store | adapter, catalogue builder, packer, 2047 materials + 440 skies snapshotted | `providers/ambientcg/`, `catalogue/` |
 | Poly Haven store | adapter with a **live** search (ten-minute cache), materials only | `providers/polyhaven/` |
 | Relay | one Cloudflare Worker, two declared hosts, 30 req/min, 256-entry reuse cache | `relay/src/index.ts`, `framework/src/relay.ts` |
@@ -42,13 +50,34 @@ for the measurement, the limits and the Poly Haven latency flake (3 of 4 journey
 
 ## Next
 
-Nothing in the roadmap is waiting. Two named items are open, and each is somebody's decision rather than a missing
+Nothing in the roadmap is waiting. Three named items are open, and each is somebody's decision rather than a missing
 implementation:
 
 1. **Publish the relay (FX07).** Needs a Cloudflare account and the two real host names; then the fixture names in
    `provider.json` become the real ones and the browser suites can point at a public host.
 2. **Per-asset scale (F28).** A stated 0.4.0 gap: neither store publishes a physical size, so a per-asset `tileUnits`
    would be invented. Revisit if a store starts publishing one.
+3. **Poly Haven below the store line.** [POLYHAVEN-ROADMAP.md](../POLYHAVEN-ROADMAP.md) (2026-12-03) plans PH01–PH09:
+   the store already ships (FX12), and what remains is a texture **set** per import (PH02, editor-side: `StoredImport`
+   carries one image), the adapter and panel for it, a measured decision on skies, the credit surface (F33), FX07's
+   publish, and a 0.2.0 release. Its measurement is in the file: four 1K maps are 3.46 M of the 4.5 M library, and a
+   2K normal map is 4.33 MB against a 3,000,000 B envelope. **PH01 is done** (F36 in `docs/CAPABILITIES.md`, the README
+   sentence, §PH01 of `docs/EVIDENCE.md`) and **PH02's editor half is done** (§PH02 there): a descriptor's `download.maps`,
+   an import that fetches a set as one palette row, additive `StoredImport.maps`, budget counting, and
+   `docs/PLUGIN-FORMAT.md` §7 — `npm run typecheck` 0 and **421 plugin tests** green in the editor tree. **PH03 is done**
+   too (§PH03 there): `materialMaps`/`materialMap` on the adapter, `/v1/assets/{id}/map/{channel}` on the relay,
+   `download.maps` from the generator, `pickMap` for `nor_gl`/`Rough`/`AO`, depot typecheck 0, **83 tests** and
+   `npm run chain` **4/4 in 73 s** with both locks moved on purpose (+210 B). **PH04 is done** and **PH02 is accepted**
+   (§PH04 there): the panel's **Extra maps** fieldset reaches Import, Import & paint and Import selected, and a browser run
+   put **1,232,759 characters** of normal map on the **same** palette row as a 1,049,707-character colour map, fetched
+   from `/v1/assets/church_bricks_02/map/normalMap` (`PH02_SET`, 1 passed, 58.9 s). Two limits are stated rather than
+   hidden: the federated grid still imports colour-only, and nothing checked that the surface **looks** relieved.
+   **PH05 is closed as option (a)** — the measured refusal, written into `providers/polyhaven/LICENCE.md` with the reason a
+   relay-side downscaler is not taken (the relay never decodes an image) — and **PH06 is done**: `ProviderLicence.tag`
+   rides on every card (`Poly Haven · CC0 1.0`, `ambientCG · CC0 1.0`), refused by the generator above 40 characters, with
+   85 tests, `npm run chain` 4/4 in 49 s and a browser assertion behind it. The archives did not change size (11,218 /
+   13,206 B): the credit lives in the relay, not the package. What is left is PH07 (publish, blocked on a Cloudflare
+   account and two host names), PH08 (0.2.0) and PH09 (per-asset scale, blocked on data no store publishes).
 
 ## Blocked, and honestly
 

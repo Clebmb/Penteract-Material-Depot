@@ -1,13 +1,17 @@
 {
   "version": 1,
   "files": {
-    "morematerials.ambientcg-0.1.0.penteract-plugin.zip": {
+    "morematerials.ambientcg-0.2.0.penteract-plugin.zip": {
       "size": 11218,
-      "sha256": "9864b0572d35793fe684755e3ee9ea593f4642e1041b8cfddf0dca357a7556d7"
+      "sha256": "8f0308ba4ef646a493cb97b3370d1f28b4c204def83ad47d5d5542766a778e6a"
     },
-    "morematerials.polyhaven-0.1.0.penteract-plugin.zip": {
-      "size": 12996,
-      "sha256": "4e5b5e24c3c6c1f8f1b4e1db8edf60a3f517786571c31b1e2a605a361ebd0f28"
+    "morematerials.polyhaven-0.2.0.penteract-plugin.zip": {
+      "size": 13206,
+      "sha256": "9590f73ac84c4aae25e03402eb699ba1137cf93ec307cb17f31a700b6d521ae6"
+    },
+    "morematerials.texturecan-0.2.0.penteract-plugin.zip": {
+      "size": 109292,
+      "sha256": "a561643f5e2426d8207c7b663a773dd4309e4cf1443a805b56596fd02c9ba130"
     }
   }
 }

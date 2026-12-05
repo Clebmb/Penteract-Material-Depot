@@ -4,8 +4,8 @@
     "catalogue/material.json": "5b835c8c9a7398584ef7652d74daaf5122b947f8fec57dede410d70db13cfddd",
     "catalogue/sky.json": "7a04295d39319411d4d3f8b9af35cfcc7e6b21a8c495a39a30ab22d65ed2862b",
     "providers/polyhaven/fixtures/TRANSPORT.md": "35b34326660637e2a32a596d90f4c85cbb91a7049a44ec963c9364653c30ef57",
-    "providers/polyhaven/LICENCE.md": "4dbe5506cea6e6ce33904ee6dca9d06e6d5001d2eaf9ef16e7b8ddb7e2bcad72",
-    "providers/ambientcg/provider.json": "303c4c0be5cda0264e07515702777c2d138fc4ebd8b3926ab8c48059fd6dc05d",
-    "providers/polyhaven/provider.json": "3d9f2735c4d324add158c26d92f0e439382a6b47b761411d560ebf9ed00f42ba"
+    "providers/polyhaven/LICENCE.md": "dc29bc346750c1c15c4176465c3f32c9aef1c17863854efb9ac75f9a5a349302",
+    "providers/ambientcg/provider.json": "377b24b397e4a26c617dbb1cecd21d00bd1cb4ee316c7a35154c95dabb9f9a48",
+    "providers/polyhaven/provider.json": "4bc7c7f1185c71c0f1291102d53187ad3264d5cdc9facaf6f2fbb25330b0bd19"
   }
 }

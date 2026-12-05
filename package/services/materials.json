@@ -33,6 +33,11 @@
     "sizes": [
       "1K",
       "2K"
-    ]
+    ],
+    "maps": {
+      "normalMap": "/v1/assets/{id}/map/normalMap?size={size}",
+      "roughnessMap": "/v1/assets/{id}/map/roughnessMap?size={size}",
+      "aoMap": "/v1/assets/{id}/map/aoMap?size={size}"
+    }
   }
 }

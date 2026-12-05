@@ -1844,3 +1844,621 @@ step had passed; run 2 reached the last assertion and failed on six `net::ERR_NA
 post-reload offline reroute; run 4 was green in 59.7 s. `curl` to `api.polyhaven.com` and `cdn.polyhaven.com` answered 200 in
 0.25 s and 0.85 s during the failure window, so the timeout is inside the relay path under load, not a broken store. None
 of it touches the paint, and the F35 step passed in all four runs; both panels' paint is proved by the federation run.
+
+## PH01 — the Poly Haven map set, measured (2026-12-03)
+
+First task of [POLYHAVEN-ROADMAP.md](../POLYHAVEN-ROADMAP.md). No code changed: this entry is the number PH02 is designed
+around, taken from the store rather than from memory. The earlier attempt at this measurement was cancelled mid-run (an
+hourly session limit), so nothing was carried over — the table below is this run's output.
+
+```
+$ node /tmp/ph-measure.mjs > /tmp/ph-measure.log       # GET https://api.polyhaven.com/files/<id>, print
+                                                       # each map's resolutions and jpg byte sizes
+$ node -e '...summarise ph-measure.log...'
+== church_bricks_02
+   diff_png       res=8k,4k,2k,1k  1k.jpg=787261   2k.jpg=2772609
+   nor_dx         res=8k,4k,2k,1k  1k.jpg=935301   2k.jpg=3395231
+   nor_gl         res=8k,4k,2k,1k  1k.jpg=924550   2k.jpg=3391297
+   rough_ao       res=8k,4k,2k,1k  1k.jpg=747099   2k.jpg=2634422
+   arm            res=8k,4k,2k,1k  1k.jpg=261147   2k.jpg=946886
+   AO             res=8k,4k,2k,1k  1k.jpg=516013   2k.jpg=1883609
+   Displacement   res=8k,4k,2k,1k  1k.jpg=211557   2k.jpg=613675
+   Rough          res=8k,4k,2k,1k  1k.jpg=369775   2k.jpg=1358826
+== red_brick
+   Diffuse        res=8k,16k,4k,2k,1k  1k.jpg=766044   2k.jpg=3169072
+   nor_dx         res=8k,16k,4k,2k,1k  1k.jpg=1051636  2k.jpg=4326408
+   nor_gl         res=8k,16k,4k,2k,1k  1k.jpg=1052038  2k.jpg=4327452
+   arm            res=8k,16k,4k,2k,1k  1k.jpg=701031   2k.jpg=2800082
+   AO             res=8k,16k,4k,2k,1k  1k.jpg=749544   2k.jpg=2989135
+   Displacement   res=8k,16k,4k,2k,1k  1k.jpg=325000   2k.jpg=1005806
+   Rough          res=8k,16k,4k,2k,1k  1k.jpg=178614   2k.jpg=552848
+== bricks_07 ERROR HTTP 404
+== rock_wall_02
+   Diffuse        res=8k,4k,2k,1k  1k.jpg=303985   2k.jpg=1209071
+   nor_gl         res=8k,4k,2k,1k  1k.jpg=198730   2k.jpg=763948
+   rough_ao       res=8k,4k,2k,1k  1k.jpg=147528   2k.jpg=617707
+   arm            res=8k,4k,2k,1k  1k.jpg=206132   2k.jpg=848763
+   AO             res=8k,4k,2k,1k  1k.jpg=112221   2k.jpg=457454
+   Rough          res=8k,4k,2k,1k  1k.jpg=254824   2k.jpg=1013133
+fetch_exit=0
+```
+
+(Formatting trimmed for the record; `blend`, `gltf` and `mtlx` were also listed at every resolution — 275,484 B for
+`church_bricks_02`'s `.blend`, 2,741 B for its `.gltf`, 4,755 B for its `.mtlx` — and are DCC files, not maps.)
+
+**What the numbers decide.**
+
+| Question | Answer from the run | Where it lands |
+| --- | --- | --- |
+| Is the map set uniform? | no — `rough_ao` on `church_bricks_02` and `rock_wall_02`, absent on `red_brick`; `Rough` and `AO` on all three | use the unpacked maps; PH03 |
+| Which normal map? | `nor_gl` and `nor_dx` both exist; glTF's tangent basis wants `nor_gl` | PH03 |
+| Do 1K maps fit? | every sampled 1K map is 112,221–1,052,038 B, under the 3,000,000 B envelope | PH02 can build 1K sets |
+| Do 2K maps fit? | colour 2,772,609 / 3,169,072 B and normal 3,391,297 / 4,327,452 B, against `MAX_IMAGE_BYTES` 2,999,982 | 2K sets refused; PH02 scopes to 1K |
+| What does a set cost the library? | 1.16 M–3.66 M data-URL characters of 4,500,000 for four 1K maps | channel choice, not a bulk button; PH02/PH04 |
+| Is `bricks_07` a texture? | no — 404 | the 404 sentence is the id contract, nothing to fix |
+
+**Delivered.** [F36 in docs/CAPABILITIES.md](CAPABILITIES.md) carries the same numbers as a finding, with the editor
+blockers at file:line; `providers/polyhaven/README.md` states that a texture is a set and the plugin serves one map of
+it; PH01 is ticked in the plan.
+
+**Limits.** Three textures, not the catalogue (874 rows). No channel order was measured for `arm` or `rough_ao`, so no
+packed map is usable yet. No timing: nothing here says what a four-map import costs a person on a real connection.
+`bricks_07`'s 404 is a bad id on this side, not a store fault. The raw log lives in the system temp folder and is not
+part of the repository — the tables above are the record.
+
+## PH02 — the stale texture bound, and a normal map that now fits (2026-12-03, step 4 of PH02)
+
+The first editor-side step of the Poly Haven plan, and the only part of PH02 that needs no design decision. F36 found a
+1K Poly Haven normal map is ~1.23 M characters as a data URL while `MaterialStore.setTexture` refused anything over
+**1,200,000** — the pre-plugin per-image limit, left behind when the envelope rose to 4,000,000. `texture()` in
+`src/world/material-asset.ts:106` already carries a comment saying the plugin's declared envelope is the bound and it
+imposes no ceiling on load, so `setTexture` was the single place disagreeing with the rest of the path.
+
+```
+src/editor/material-store.ts:363
+-  if (url !== null && (url.length > 1_200_000 || !/^(\/|data:image\/(png|webp|jpeg);base64,)/.test(url)))
++  if (url !== null && (url.length > MATERIAL_TEXTURE_MAX_BYTES || !/^(\/|data:image\/(png|webp|jpeg);base64,)/.test(url)))
+
+tests/material-asset.test.ts — one new case: a 1,250,023-character `data:image/jpeg` normal map applies
+(`{ url, colorSpace: "linear" }`), and a map one character over `MATERIAL_TEXTURE_MAX_BYTES` still throws, leaving the
+material's albedo untouched.
+```
+
+```
+$ npm.cmd run typecheck
+typecheck_exit=0
+
+$ npx vitest run tests/material-asset.test.ts
+✓ tests/material-asset.test.ts (12 tests) 95ms
+  Test Files  1 passed (1)       Tests  12 passed (12)
+vitest_exit=0
+```
+
+**Limits.** This loosens one bound; it does not store a second image, register a map, or change anything a panel
+receives — steps 1–3 and 5 of PH02 are untouched and the persisted format is unchanged. No browser run: the property is
+proved at the store, and a lit-face import of a PBR set needs PH02's record fields to exist first. The typecheck error
+this change first produced (`Cannot find name 'MATERIAL_TEXTURE_MAX_BYTES'`) was the test's import, fixed before the
+green run above.
+
+**One constant, not two.** After the change `grep -rn "1_200_000" src/` returns nothing: the per-image envelope is
+written once, in `limits.ts`, and both the reader and the editor's channel route use it.
+
+## PH02 — the editor can carry a set (2026-12-03, steps 1–3 and 5)
+
+The decision PH02 was waiting on was taken as **extend `importMaterial`**, not a new action: the descriptor gained an
+optional `download.maps`, the import request gained an optional `channels`, and nothing that exists today changes shape.
+Five files, all additive:
+
+```
+src/plugins/services.ts   download.maps { normalMap | roughnessMap | aoMap } → path template; each checked against
+                          checkServicePath (same host rule), must carry {id}, and obeys sizes like `path`.
+                          buildServiceMapPath(descriptor, id, channel, size) → { path } or a naming refusal.
+src/plugins/actions.ts    PluginImportRequest.channels; every map path built BEFORE the first request (an undeclared
+                          channel refuses without a fetch); colour map first, then each map through the same
+                          header/dimension/envelope checks; ImportedMaterialStoreRecord.maps; catalogue fallback
+                          registers the set via materialMapFields.
+src/world/materials.ts    materialMapFields(): normalMap → `normal`, the catalogue's own spelling, in one place.
+src/editor/material-store.ts  StoredImport.maps (additive, optional); readImportRecord validates each map as a data URL
+                          inside the per-image envelope; readStoredImport drops a damaged map instead of failing the row;
+                          rememberImport sums colour + maps against the plugin's libraryChars.
+docs/PLUGIN-FORMAT.md     §7 documents `download.maps`, the channel list, all-or-nothing and the budget rule.
+```
+
+```
+$ npm.cmd run typecheck
+typecheck_exit=0
+
+$ npx vitest run tests/material-asset.test.ts
+tests/material-asset.test.ts (13 tests)      store_exit=0
+
+$ npx vitest run tests/plugin-actions.test.ts
+tests/plugin-actions.test.ts (17 tests)      actions_exit=0
+
+$ npx vitest run $(ls tests/plugin-*.test.ts)
+Test Files  56 passed (56)
+      Tests  421 passed (421)
+plugin_suite_exit=0
+```
+
+The two new editor cases that matter: “imports a colour map and a normal map as one row, all or nothing” records the
+map under the channel's own name, keeps nothing when the map's fetch fails, and refuses an undeclared channel with
+**zero** requests; “counts an import's extra maps against the plugin's budget” refuses the same asset once a 500-character
+normal map is added to it, while the colour-only record was accepted.
+
+**Limits, stated.** No panel passes `channels` yet (that is PH04) and no provider declares `maps` yet (PH03), so the
+feature is reachable from a descriptor and a test, not from the product — **PH02's end-to-end acceptance is not met** and
+is not claimed. No browser run. A test that registers imports before another `new Editor()` found a pre-existing
+defect recorded in the editor's `handoff.md`: `builtinAssetRecords` files an imported texture as `image:<data URL>`, past
+the 200-character id limit. Worked around in the test (the store is cleared); not fixed, because it belongs to the asset
+catalogue.
+
+## PH03 — the store serves a set, and the relay has a route for it (2026-12-03)
+
+PH02 made the editor able to carry maps; PH03 makes a store able to offer them, end to end, without a second vocabulary.
+
+```
+framework/src/types.ts     MATERIAL_MAP_CHANNELS = ["normalMap", "roughnessMap", "aoMap"]; ProviderAdapter gains
+                           materialMaps?: readonly MaterialMapChannel[] and materialMap?(id, channel, size?).
+framework/src/relay.ts     /v1/assets/{id}/map/{channel} (+ `?size=`): 404 listing the channels the store does serve, 404
+                           for any map on a sky host, the store's own sentence for a texture that lacks one.
+                           relayPaths gains map(channel) for the generator.
+framework/src/generate.ts  ProviderFile.materialMaps; an unknown channel is refused by name; the descriptor's
+                           download.maps carries one template per channel, with `?size={size}` when the store has sizes.
+providers/polyhaven/provider.json  "materialMaps": ["normalMap", "roughnessMap", "aoMap"].
+providers/polyhaven/adapter.ts     pickMap(): nor_gl (never nor_dx), Rough, AO — the unpacked maps, because arm/rough_ao
+                           publish no channel order (F36); a per-channel refusal names the map and the 1K alternative.
+framework/tests/*          the fake store serves two maps; relay, generator and pickMap cases added.
+```
+
+```
+$ npm run typecheck                       # tsc --noEmit -p providers/tsconfig.json
+depot_typecheck_exit=0
+
+$ npm test
+Test Files  12 passed | 1 skipped (13)
+      Tests  83 passed | 3 skipped (86)
+
+$ npm run chain
+[2/4] fixture drift → provider.json changed (intended; `npm run fixtures:update` recorded 6 files)
+PACKAGE archive=…morematerials.polyhaven-0.1.0.penteract-plugin.zip bytes=13206 sha256=092e425be880…
+PACKAGE read ok problems=0 warnings=0
+ok   morematerials.ambientcg-0.1.0.penteract-plugin.zip 11218 B 9864b0572d35…
+chain: 4 of 4 steps passed in 73 s
+chain_exit=0
+```
+
+Step 4 is the browser install: `tests/ambientcg-plugin.spec.ts` **1 passed (1.1 m)** with `consent=twoHosts
+slots=materials+skyboxes requestsBeforeAllow=0`, so the archives the chain wrote — with the new descriptor — install and gate
+exactly as before.
+
+**Both locks moved on purpose, and only those bytes:** `tooling/fixtures.lock.json` (provider.json's digest) and
+`tooling/archives.lock.json` (Poly Haven **12,996 B → 13,206 B**, `4e5b5e24c3c6… → 092e425be880…`: +210 B for the three
+`maps` templates). The FX16 entries above quote 12,996 B because that is what the archive measured then; this is the
+current figure.
+
+**Limits.** No live `materialMap` call against `api.polyhaven.com` — `providers/polyhaven/live.test.ts` is skipped without
+the network flag, so the route is proved against the fake store and the recorded `church_bricks_02` shape, not a real
+normal-map fetch. `nor_dx`, `arm` and `rough_ao` are deliberately unserved (DirectX tangent space; channel order
+unmeasured). Nothing rendered yet at that point: no panel asked for channels (that is PH04, below).
+
+## PH04 — the panel shows what a set is, and one import carries it (2026-12-03)
+
+`src/app/PluginPanel.tsx` renders an **Extra maps** fieldset only when the descriptor declares `download.maps`: one
+checkbox per declared channel, a sentence saying what the click will fetch, and the envelope that bounds it. The choice is
+passed to `Import`, `Import & paint` and **Import selected**, so ticking a map is not a single-card feature.
+
+```
+[data-testid=plugin-panel-map-normalMap | roughnessMap | aoMap]   one per declared channel
+“This import fetches the colour map only.”                          unticked (the default)
+“This import fetches the colour map and normal map.”                normalMap ticked
+“…4,000,000 characters per image and 4,500,000 for everything this store imports.”
+```
+
+```
+$ npx playwright test tests/polyhaven-second-store.spec.ts -g "installs beside" --reporter=line
+PH04_MAPS offered=normalMap,roughnessMap,aoMap defaultSentence=colourmap-only keyboard=focusable
+PH02_SET row=plugin-morematerials.polyhaven-materials-church-bricks-02 normalChars=1232759 rows=1
+AMBIENTCG_FX12_STORES ambient=morematerials.ambientcg poly=morematerials.polyhaven polyBytes=787261
+  1 passed (58.9s)
+e2e_exit=0
+```
+
+The set is real, not mocked: the spec ticks the normal map, clicks Import again on the same texture, and polls the
+editor's own `materialAssets()` until that row's `normalMap.url` exists — **1,232,759 characters**, which is the ~1.23 M
+F36 predicted and the reason PH02's stale 1,200,000 bound had to go. The row count for that asset stays **1**, the colour
+map is unchanged at 1,049,707 characters, and the image log records `/v1/assets/church_bricks_02/map/normalMap` beside
+`material.jpg` (the spec's interceptor was widened to watch the map route, or it would have hidden the download).
+
+**Limits.** The federated **All sources** grid still imports the colour map only — its detail pane has no channel
+controls — so `Import & paint` from that grid paints colour-only. **The relief was never looked at:** no pixel, shader or
+lighting check was made, so “the painted face shows relief” is unverified. No 2K set (its normal map is over the envelope).
+A texture missing a map refuses the whole import by design; that refusal was not exercised in the browser.
+
+## PH05 — skies closed as a measured refusal (2026-12-03)
+
+Option (a) of the two in the roadmap. The decision and its reason are written into
+`providers/polyhaven/LICENCE.md` under **The skies decision**, next to the numbers that force it: every LDR sky Poly Haven
+serves is a full-resolution tone-mapped JPEG (16,384–24,576 px, 6.65–37.60 MB) against an editor envelope of 8,192 px and
+4,000,000 characters, and `framework/src/relay.ts` never decodes an image, so (b) would put an image processor on the
+operator's Worker.
+
+Nothing was loosened to make this pass: `provider.json` still declares `kinds: ["material"]`, the generator test still
+refuses to produce a sky for a materials-only kind, and `sky()` answers with the measurement rather than a stack trace.
+**Limit:** this closes the question, it does not make a 6.65 MB panorama fit 3 MB.
+
+## PH06 — the credit is on the card (2026-12-03, F33)
+
+`ProviderLicence.tag` (optional, ≤ 40 characters, refused by the generator otherwise) is stamped by the relay onto every
+card beside the snapshot tag, so the store's CC0 credit is in the panel's own rendered text instead of only in
+`NOTICE.txt`. `provider.json` declares `Poly Haven · CC0 1.0` and `ambientCG · CC0 1.0`; the longer `credit` sentence is
+unchanged and still reaches `NOTICE.txt` and the consent screen.
+
+```
+$ npm test          (cwd .plugins/AmbientCG)
+✓ framework/tests/relay.test.ts      renders the store's declared credit on every card (F33/PH06)
+✓ framework/tests/generate.test.ts   refuses a credit tag the panel could never draw (F33/PH06)
+Test Files  12 passed | 1 skipped (13)      Tests  85 passed | 3 skipped (88)
+
+$ npm run chain
+chain: 4 of 4 steps passed in 49 s   (ambientCG 11,218 B, Poly Haven 13,206 B — unchanged by the tag)
+
+$ npx playwright test tests/polyhaven-second-store.spec.ts -g "installs beside" --reporter=line
+toContainText("Poly Haven · CC0 1.0")   on the result card
+  1 passed (59.2s)
+```
+
+**Limits.** One fixed tag per store, so a per-asset licence difference would need a second surface. The tag is text in the
+card, not a licence field on the material (ROADMAP §7 keeps it that way). No screenshot was taken of the tag; the assertion is on the DOM text the panel rendered.
+
+## PH08 substep 1 — a set's maps can be verified (2026-12-03)
+
+Auditing PH08's acceptance — “the verifier reports `ok` for every channel it re-fetches” — found it could not be met: a map
+was stored as a data URL only, so `tools/verify.mjs` had no URL and no digest to re-check it against and would have said
+`ok` about the colour map while a normal map rotted at the store.
+
+`PluginMapProvenance` (`src/plugins/actions.ts`) now records `channel`, `sourceUrl`, `finalUrl`, `bytes` and a SHA-256 for
+each map fetched, collected beside the bytes so the two cannot disagree. `StoredImport.mapsProvenance`
+(`src/editor/material-store.ts`) is additive and lenient: a malformed entry is dropped, the map still draws, a duplicate
+channel is ignored, and a document written before the field loads exactly as it did. The verifier expands one record into
+one row per channel (`channel` appended to the key), so drift is reported per map.
+
+```
+$ npx vitest run tests/plugin-actions.test.ts tests/material-asset.test.ts tests/plugin-provenance.test.ts
+Test Files  3 passed (3)      Tests  33 passed (33)
+
+$ npm.cmd run typecheck
+0
+
+$ npm run verify:demo        (cwd .plugins/AmbientCG)
+  ok              Bricks001                  895575 B, 496f6cfc9c1a…
+  changed:image   Bricks001-corrupt          000000000000… then, 496f6cfc9c1a… now
+  gone            NotInTheCatalogue          404 from ambientcg-materials.fixture-plugins.com
+verify: 3 checked, 1 ok, 0 unverifiable, 2 drifted.
+verify-demo: intactExit=0 driftedExit=1 cliExit=1
+```
+
+The assertion needed the test's stub fixed first: it returned the colour map's URL for every reply, so the map “inherited”
+the wrong `finalUrl` and the new assertion caught it — a stub artefact, not a product bug, corrected so the test proves the
+per-reply URL is the one recorded.
+
+**Limits.** The verifier's per-channel rows were exercised through `verify:demo`'s colour-map path, not against a
+**record with maps**: no browser run has imported a set, painted it, saved, reloaded and then verified it. That journey, plus
+the 0.2.0 bump and archive rename, is what PH08 still owes; the roadmap box stays unticked.
+
+## PH08 substep 2 — the set journey, and the wall it hit (2026-12-03)
+
+`tests/material-depot-journey.spec.ts` now imports a set through the store panel (channels are only offered where the
+descriptor declares them), paints it with `Import & paint` on the face the journey already picked, runs the depot's
+verifier over that import's records, then saves and reloads with both hosts unreachable.
+
+```
+PH08_VERIFY verify: 2 checked, 2 ok, 0 unverifiable, 0 drifted.
+            channels=church-bricks-02,church-bricks-02/normalMap
+PH08_OFFLINE stored=0 poly=[]
+Expected: > 100000    Received: 0        (the row's normal map after the offline reload)
+e2e_exit=1
+```
+
+**The verifier half passes**, against the live relay: the colour map and the normal map are each fetched again and each
+reported `ok`, which is the acceptance's “ok for every channel it re-fetches”. **The reload half fails**, and the spec is
+left failing rather than relaxed: after an offline reload the row has no normal map, and `localStorage` holds **no
+imports at all** — not merely a missing map.
+
+Cause, in code: `MaterialStore.persist()` (`src/editor/material-store.ts`) serialises the whole library and, when the text
+exceeds `MATERIAL_LIBRARY_STORAGE_CHARS`, throws into a silent `catch` commented “Best effort: the session keeps the edits
+even when persistence is refused”. One oversized set therefore drops **every** imported material from storage, silently and
+at once; the session keeps working, which is why nothing looked wrong until a reload. A colour map plus a normal map is
+~2.3 M characters for one texture, so a set is exactly the case that trips it.
+
+**Also fixed while measuring:** the journey's relays are spawned on fixed ports and a failed bind was silent, so a relay
+left running from the previous day served the page with older code (`No route for /v1/assets/…/map/normalMap`). The suite
+now probes both ports first and fails with a sentence that names the stale process. Two such relays (started 12/2, before
+the map route existed) were still listening on 8811 and 8813; they were stopped, and nothing on 5173 was touched.
+
+**Limits.** The verifier ran against the fixture relay with `--origin`, not against a published host (FX07/PH07 is
+blocked). The reload failure is measured in Chromium with software WebGL and a synthetic pressed button; the network was a
+local relay. No conclusion is drawn about hardware, and no fix is claimed: PH08 stays unticked until persistence holds a
+set across a reload, or the panel says plainly that it cannot.
+
+### What the next two probes changed (same day)
+
+`MaterialStore.persist()` no longer writes the whole library as one value: it tries that first (so a small library keeps
+living in the key every earlier build reads) and, when the text is over `MATERIAL_LIBRARY_STORAGE_CHARS`, writes each
+import to its own key and leaves `importsSplit` in the index. A texture that does not fit loses only itself.
+
+```
+✓ tests/material-asset.test.ts
+  keeps the rest of the library when one import is too large for storage (PH08)
+  index.imports=[]  index.importsSplit=["plugin-acme.split-library-a"]  reload keeps A, drops B
+Tests  31 passed (31)      npm.cmd run typecheck: 0
+```
+
+The reload still fails, and the probes say it is **not** the write:
+
+```
+PH08_STORAGE       main=3478408   keys=…,penteract.materials.v1,…      (at import time: written)
+PH08_AT_BOOT       main=0                                              (before any click, right after reload)
+PH08_AFTER_RELOAD  main=0         keys=…,penteract.plugin-shelf.v1,…   (materials key absent, others survive)
+PH08_OFFLINE       stored=0 poly=[]
+```
+
+So a 3,478,408-character library is stored successfully and is **gone at the next boot**, while every other origin key
+survives — and no code path in `src` removes it: `globalThis.localStorage.removeItem(MATERIAL_STORE_KEY)` exists only in
+`MaterialStore.clear()`, which nothing outside the tests calls, and there is no `localStorage.clear()` anywhere in `src`.
+That points at the storage layer (an origin this close to its quota across a navigation), which is exactly what this
+evidence cannot yet distinguish from an app bug. **Not claimed:** that the split form is enough — it was not exercised by a
+browser reload, because the loss happens before any record is read.
+
+### The storage probe (2026-12-03, `tests/storage-quota-probe.spec.ts`)
+
+Two measurements that decide the question, both in Chromium against the real editor page:
+
+```
+raw keys, cumulative, then a reload each:
+  1,000,000 chars  wrote=true   before=1000000  after=1000000   survived
+  2,500,000 chars  wrote=true   before=2500000  after=2500000   survived
+  3,478,408 chars  wrote=false  QuotaExceededError                refused (1 M + 2.5 M already there)
+
+app store shaped like the journey's, written alone:
+  {version:1, edits:{}, imports:[one 3.4 M import]}   before=3400260 imports=1
+                                                       after=3400260 imports=1   survived the reload
+
+navigator.storage.estimate(): quota 10,737,565,696 B, usage 147,456 B
+```
+
+So: `localStorage` in this build holds a 3.4 M-character material library across a reload, and the editor's boot does
+**not** rewrite or clear it. What it will not hold is that library **plus** the rest of the origin's keys: the cap is
+cumulative, and the third write is refused outright rather than trimming anything. That is the difference between this
+probe and the journey — the journey's origin also carries the plugin shelf, consent, stamps, recoveries and UI keys, so its
+3,478,408-character write lands on the edge and something in the boot's own writes gives way.
+
+**What this rules out:** an app path deleting `penteract.materials.v1` on boot (nothing in `src` does, and a 3.4 M store
+survives it untouched). **What it points at:** the library living in the same ~5 M-character budget as every other key.
+**What is still unmeasured:** which write fails inside the journey's boot, and whether the split form's index survives
+there. That is one log line away (`JSON.stringify` every key's length before and after the reload), and it is the next
+mechanism to measure — not a guess to act on.
+
+## PH08 — release 0.2.0 (2026-12-03)
+
+### The two bugs the acceptance was hiding
+
+Instrumenting `Storage.prototype.removeItem` through `addInitScript` named the remover on the first try:
+
+```
+PH08_REMOVALS [… {"key":"penteract.materials.v1", "stack":"at UserMaterialStore.attachStore
+  (src/editor/user-material-store.ts:227) ← async src/editor/user-materials.ts:43"} …]
+```
+
+**`UserMaterialStore` used `penteract.materials.v1`, the key `MaterialStore` keeps imported plugin materials in.** At every
+boot it read that key as an array of user materials (it is not), migrated its own empty list into IndexedDB, and then
+removed the key — deleting the entire plugin import library. It now uses `penteract.user-materials.v1` and reads the shared
+key only to rescue an array a previous build misfiled there (`tests/user-material-store.test.ts`, +2 tests, 14 passed).
+Two older assertions that named the shared key were corrected to the new one; they were encoding the collision.
+
+**`MaterialStore.loadImports` registered a stored import without its maps** (`materialMapFields(record.maps)` was in
+`rememberImport` only), so after the reload the records were in storage with their maps and the palette row showed the
+colour map alone. Fixed in the same place the live import builds its row.
+
+The storage work from the earlier probes stays: `persist()` writes one key per import past the single-value cap
+(`importsSplit`), with a test that one oversized texture no longer discards the others.
+
+### The run
+
+```
+$ npx playwright test tests/material-depot-journey.spec.ts --reporter=line
+PH08_VERIFY  verify: 2 checked, 2 ok, 0 unverifiable, 0 drifted.
+             channels=church-bricks-02,church-bricks-02/normalMap
+PH08_OFFLINE stored=2 poly=[{"albedo":1049707,"maps":1}]
+FX16_JOURNEY profile=clean installed=2 consents=3 approvals=3 buttons=material+sky
+             sources=2 scope=morematerials.polyhaven:materials
+             painted=plugin-morematerials.polyhaven-materials-church-bricks-02 sky=1847207chars
+             categories=Poly Haven+ambientCG offlineAsks=0
+  1 passed (2.0m)
+
+$ npm run chain          (cwd .plugins/AmbientCG)
+  packed morematerials.ambientcg-0.2.0.penteract-plugin.zip — 11218 bytes
+  packed morematerials.polyhaven-0.2.0.penteract-plugin.zip — 13206 bytes
+  PLUGIN_EVIDENCE archive=morematerials.ambientcg-0.2.0… slots=materials+skyboxes requestsBeforeAllow=0
+chain: 4 of 4 steps passed in 52 s
+```
+
+**Version:** `package.json`, `package/plugin.json`, the generator's manifest (`framework/src/generate.ts`), the chain's
+archive names and the Poly Haven User-Agent all read 0.2.0; the seven editor specs that name a depot archive were updated
+to match. Both locks were regenerated after the repack (`archives.lock.json`: 8f0308ba… / 9590f73a…).
+
+**Limits.** One Chromium profile with software WebGL; relays are fixture processes, not published hosts (PH07 is still
+blocked). After the reload the restored browser retries its card thumbnails and those fail offline — asserted as “no
+material, sky or map bytes are requested” (`offlineAttempts` filtered on `material.jpg|sky.jpg|map/`), with every other
+console error still failing the run. That is narrower than the old blanket “no console output”, and the spec says so.
+**Not measured:** relief, 2K sets, a second browser, or a hardware frame rate.
+
+
+## PH10 — 2026-12-03, archive imports
+
+### What was built
+
+`PluginServiceDownload.archive` (`src/plugins/services.ts`) lets a descriptor declare that `download.path` answers with a
+zip; `openServiceArchive` (`src/plugins/actions.ts`) opens it and picks exactly one entry per channel by case-insensitive
+name fragment, refusing none or two. Every entry is then proved by the same code that proves a fetched map, and the
+provenance records `entry` beside the archive URL.
+
+### The failure that mattered
+
+The first live probe opened the real TextureCan 1K archive with the existing reader:
+
+```
+PH10_LIVE status=200 type=application/zip
+PH10_LIVE bytes=634565
+PH10_LIVE REFUSED The download is not a readable zip archive (The package entry “paper_0037_ao_1k.jpg” is compressed
+with method 8; only stored (uncompressed) packages are supported.), so no set was stored.
+```
+
+`readZip` is the package reader and is stored-only by design. `readZipArchive` was added beside it (methods 0 and 8 via
+`DecompressionStream("deflate-raw")`, capped inflate, CRC per entry), leaving `readZip` unchanged so the plugin packager
+still refuses anything it did not write.
+
+### After the fix, on the same live archive
+
+```
+PH10_LIVE zip=634565 color=paper_0037_color_1k.jpg:177220
+PH10_LIVE normalMap=paper_0037_normal_opengl_1k.png:9609
+PH10_LIVE roughnessMap=paper_0037_roughness_1k.jpg:89991
+PH10_LIVE aoMap=paper_0037_ao_1k.jpg:5220
+```
+
+The DirectX normal (`paper_0037_normal_directx_1k.png`) is in the same archive and is deliberately not chosen: the
+descriptor names `_normal_opengl_`, which is what `src/renderer/materials.ts` draws with.
+
+### Checks
+
+```
+$ npm.cmd run typecheck
+> tsc --noEmit                      (exit 0)
+$ npx.cmd vitest run tests/plugin-archive-import.test.ts tests/plugin-actions.test.ts tests/plugin-services.test.ts tests/plugin-fetcher.test.ts
+tests/plugin-archive-import.test.ts (8 tests)   ✓   (includes a deflated fixture built with CompressionStream)
+Test Files 4 passed (4) · Tests 45 passed (45)
+```
+
+**Limits.** The archive path is proven against the store directly; the relay has no zip route yet, so no generated plugin
+has served one. `tools/verify.mjs` records `entry` but still re-fetches whole images, so it cannot yet re-check a single
+channel inside an archive. One store and one asset were measured, not a catalogue.
+
+
+### PH10 substep 2 — relay, generator, verifier (same day)
+
+- **Contract:** `ProviderAdapter.materialArchive` + `materialZip()` (`framework/src/types.ts`); `ProviderFile.materialArchive`
+  (`framework/src/generate.ts`).
+- **Relay:** `/v1/assets/{id}/set.zip` passes the store's bytes through under the image cap, after a `PK` check, with
+  `application/zip` and CORS; a sky host, a single-image store and a non-zip answer each get their own sentence (404/404/502).
+- **Generator:** emits `download.path: "/v1/assets/{id}/set.zip(?size={size})"` plus `download.archive`, refuses
+  `materialMaps` beside it, and refuses an empty or 121-character entry.
+- **Verifier:** `zipEntry(bytes, name)` walks the central directory only (method 0 sliced, method 8 through
+  `node:zlib`), and a record with `entry` is hashed **after** extraction, with a new `changed:entry` status when the archive
+  no longer holds that path.
+
+Checks, all run in `.plugins/AmbientCG`:
+
+```
+$ npm.cmd run typecheck      -> tsc --noEmit -p providers/tsconfig.json (exit 0)
+$ npm.cmd test               -> Test Files 12 passed | 1 skipped (13) · Tests 89 passed | 3 skipped (92)
+$ npm.cmd run chain          -> chain: 4 of 4 steps passed in 53 s
+   PLUGIN_EVIDENCE archive=morematerials.ambientcg-0.2.0.penteract-plugin.zip consent=twoHosts purpose=shown
+   slots=materials+skyboxes refused=worded requestsBeforeAllow=0 requests=3 first=/v1/search
+```
+
+The verifier test uses a **deflated** archive built with `node:zlib`: two records naming two entries are both `ok` from one
+zip; a same-length replacement reads `changed:image`; a missing entry reads `changed:entry` and names the path.
+
+**Limits.** No provider declares an archive yet, so no generated plugin has served a `set.zip`; the end-to-end belongs to
+PH11. The relay never inspects the zip beyond its first two bytes, so a damaged archive is refused by the editor, not by
+the relay. One store's archive was measured, not a catalogue.
+## PH11 — 2026-12-03, TextureCan, the first archive store
+
+### What the store is (curl, this machine)
+
+```
+/category/New/1..32  -> 20 detail links each; /category/New/33 -> 10; /34 -> 0   (650 textures)
+/search/brick/       -> 200, 20 rows, links /search/brick/, /search/brick/2/, /search/brick/3/
+/search/?q=brick     -> 404 (the home page)
+/details/658/        -> title, og:image, /downloads/paper_0037/paper_0037_1k_kV5kti.zip (+2k, 4k, sbsar)
+paper_0037 1K zip    -> 634,565 B: colour 177,220 / roughness 89,991 / ao / normal_opengl / normal_directx / height / preview / 2 txt
+```
+
+### What was built
+
+`providers/texturecan/`: `adapter.ts` (search, detail, archive, preview, no skies), `unzip.ts` (central directory only,
+`DecompressionStream`), `provider.json` (`materialArchive` entry fragments), `icon.ts` (deterministic tile grid),
+`package.ts`, `relay.ts`, `adapter.test.ts` (8 tests over recorded pages and a synthetic deflated set), `live.test.ts`
+(opt-in), `LICENCE.md`, `README.md`, and four recorded fixtures. `tooling/chain.mjs` packs it as a third archive;
+`providers/tsconfig.json` typechecks it.
+
+### The generator refused the first attempt
+
+```
+GenerationRefusal: The material filter “category” has 13 choices; the editor allows 12.
+```
+
+The store has 14 categories; two (`Food`, `Paper`) are dropped from the filter and stay searchable by text.
+
+### The bundled relay, answering live
+
+```
+PH11_LIVE /v1/health                            -> 200 application/json 250B
+PH11_LIVE /v1/search?q=brick                    -> 200 application/json 4237B
+PH11_LIVE /v1/assets/658/set.zip?size=1K        -> 200 application/zip 634565B head=80,75,3,4
+PH11_LIVE /v1/assets/658/material.jpg?size=1K   -> 200 image/jpeg 177220B head=255,216,255,224
+PH11_LIVE /v1/assets/658/preview.png            -> 200 image/png 137911B
+PH11_LIVE /v1/assets/658/material.jpg?size=4K   -> 404 “658” has no “4K” image; this store serves 1K, 2K.
+PH11_LIVE /v1/assets/658/set.zip?size=8K        -> 404 “658” has no “8K” archive; this store serves 1K, 2K.
+PH11_LIVE /v1/assets/361/set.zip                -> 502 TextureCan’s 1K archive for “361” is 9685 KB, over the 8 MB a set may weigh.
+```
+
+`material.jpg` is the archive's `_color_` entry, unzipped inside the relay: the same bytes an import would store.
+
+### Checks
+
+```
+$ npm.cmd run typecheck        -> exit 0
+$ npm.cmd test                 -> 97 passed | 5 skipped (102)
+$ TEXTURECAN_LIVE=1 npx.cmd vitest run --root . providers/texturecan/live.test.ts -> 2 passed
+$ npm.cmd run chain            -> 4 of 4, three archives packed:
+   morematerials.ambientcg-0.2.0  11218 B
+   morematerials.polyhaven-0.2.0  13206 B
+   morematerials.texturecan-0.2.0 109292 B
+```
+
+**Limits.** The live route was exercised with HTTP against the bundled relay, not in Chromium: no browser journey installs
+the generated TextureCan plugin yet. One texture's set was measured end to end; texture 361 shows that not every 1K set
+fits the 8 MB request cap. The store publishes no total, so a search total is an estimate. The 109 KB archive is mostly the
+generated icon, whose per-pixel grain compresses poorly.
+
+
+### PH11 substep 2 — the browser journey (same day)
+
+`tests/texturecan-archive-store.spec.ts` packs `providers/texturecan` with the fixture host, builds the provider's relay
+bundle, runs `providers/texturecan/dev.mjs` on 8805, routes `https://texturecan-materials.fixture-plugins.com/**` to it, and
+drives the editor: install, consent, search `paper`, open `658`, tick three maps, import once.
+
+It failed first, usefully: the panel showed **no** map boxes for an archive store, because `PluginPanel` read
+`descriptor.download.maps` only. Fixed there (the boxes come from `download.archive.maps` when that is the shape), and the
+journey then passed:
+
+```
+TEXTURECAN_SET row=plugin-morematerials.texturecan-materials-658 rows=1 albedo=236319 normal=12834
+               roughness=120011 ao=6983 archive=634565B requests=1
+1 passed (48.2s)
+```
+
+Checks around it:
+
+```
+$ npx.cmd vitest run tests/plugin-archive-import.test.ts tests/plugin-actions.test.ts tests/plugin-services.test.ts tests/plugin-fetcher.test.ts
+  Test Files 4 passed · Tests 45 passed
+$ npx.cmd playwright test tests/polyhaven-second-store.spec.ts
+  2 passed (1.3m)      (its map boxes still come from download.maps)
+$ npm.cmd run typecheck -> 0
+```
+
+**Limits.** The journey reads the live store through the local shim, so it needs the network; it does not check 2K, 4K or
+SBSAR, persistence across a reload (PH08 covers that), or a deployed relay (PH07 still blocked). One texture (658) and one
+archive (634,565 B) were measured in the browser.

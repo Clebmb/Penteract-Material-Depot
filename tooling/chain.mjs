@@ -42,9 +42,11 @@ const OUT = path.join(PLUGIN, ".cache", "chain");
 const skipE2E = process.argv.includes("--skip-e2e");
 const AMBIENT = "morematerials.ambientcg";
 const POLY = "morematerials.polyhaven";
+const TEXTURE = "morematerials.texturecan";
 const AMBIENT_HOST = "ambientcg-materials.fixture-plugins.com";
 const AMBIENT_SKY = "ambientcg-skyboxes.fixture-plugins.com";
 const POLY_HOST = "polyhaven-materials.fixture-plugins.com";
+const TEXTURE_HOST = "texturecan-materials.fixture-plugins.com";
 
 const started = Date.now();
 const step = (index, title) => console.log(`\n[${index}/4] ${title}`);
@@ -80,12 +82,13 @@ if (!REPO) {
   process.exit(0);
 }
 
-step(3, "pack both archives");
+step(3, "pack every archive");
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(PLUGIN, ".cache/build"), { recursive: true });
 const bundles = [
   ["providers/ambientcg/package.ts", ".cache/build/chain-ambient.mjs"],
   ["providers/polyhaven/package.ts", ".cache/build/chain-poly.mjs"],
+  ["providers/texturecan/package.ts", ".cache/build/chain-texturecan.mjs"],
 ];
 for (const [entry, outfile] of bundles) {
   await build({
@@ -103,7 +106,12 @@ run(
   PLUGIN,
 );
 run("Poly Haven pack", `node .cache/build/chain-poly.mjs --host ${POLY_HOST} --out "${OUT}"`, PLUGIN);
-for (const archive of [`${AMBIENT}-0.1.0.penteract-plugin.zip`, `${POLY}-0.1.0.penteract-plugin.zip`]) {
+run("TextureCan pack", `node .cache/build/chain-texturecan.mjs --host ${TEXTURE_HOST} --out "${OUT}"`, PLUGIN);
+for (const archive of [
+  `${AMBIENT}-0.2.0.penteract-plugin.zip`,
+  `${POLY}-0.2.0.penteract-plugin.zip`,
+  `${TEXTURE}-0.2.0.penteract-plugin.zip`,
+]) {
   const file = path.join(OUT, archive);
   const size = fs.existsSync(file) ? fs.statSync(file).size : 0;
   if (!size) {
@@ -125,7 +133,7 @@ if (skipE2E || !REPO) {
 
 step(4, "install-test the archive in the real editor");
 // The spec honours PLUGIN_ARCHIVE, so it installs the file step 3 wrote rather than packing a second one.
-const packedForTest = path.join(OUT, `${AMBIENT}-0.1.0.penteract-plugin.zip`);
+const packedForTest = path.join(OUT, `${AMBIENT}-0.2.0.penteract-plugin.zip`);
 run(
   "install-test",
   `npx playwright test tests/ambientcg-plugin.spec.ts --reporter=line`,

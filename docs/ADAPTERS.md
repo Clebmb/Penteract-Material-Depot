@@ -12,6 +12,10 @@ are the same for both: if a store needs a change outside its own folder, that is
 ## The contract, in one paragraph
 
 A store answers `search(input)`, `detail(id)`, `mapAsset(raw)`, `material(id)`, `sky(id)` and optionally `preview(id)`
+and — PH03 — `materialMaps` (which extra maps it serves) with `materialMap(id, channel, size)`. The channel names are the
+editor's own (`normalMap`, `roughnessMap`, `aoMap`), the relay serves them at `/v1/assets/{id}/map/{channel}` and the
+generator writes them as the descriptor's `download.maps`, so a set needs no new vocabulary at any layer. A store that
+declares none is unaffected: no `download.maps` is written and the relay answers 404
 (`framework/src/types.ts`). It declares its identity, licence, kinds, facets, relay host and panels in `provider.json`.
 The framework turns that file into a plugin, the relay serves the panels, the editor draws what the relay returns. Nothing
 in `framework/` names a store: `grep -ri "ambientcg\|polyhaven" framework/src` finds nothing but comments about the two

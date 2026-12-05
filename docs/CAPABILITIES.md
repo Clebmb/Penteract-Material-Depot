@@ -323,3 +323,73 @@ mode refuses with “Switch to Edit mode first.”). It is per document — `new
 live Poly Haven store: three of four runs in this pass saw its relay answer slower than the editor's 20-second request
 budget on the *store's own* import step (after the F35 step had already passed), and the fourth was green. That is a latency
 flake in the fixture path, not in the paint, and it is recorded rather than hidden.
+
+**F36 — a Poly Haven texture is a set of maps and the import path carries one (measured 2026-12-03).** FX12 gave the
+depot a second store that serves a texture's **colour map** and nothing else, so every Poly Haven brick, stone and
+fabric arrives flat in a renderer that already knows what a normal map is. Read `GET /files/<id>` for
+`church_bricks_02`, `red_brick`, `rock_wall_02` and `bricks_07` (`bricks_07` answers **404** — it is not a texture id):
+
+| Id | Map keys | 1K jpg, bytes | 2K jpg, bytes |
+| --- | --- | --- | --- |
+| `church_bricks_02` | `diff_png`, `nor_gl`, `nor_dx`, `rough_ao`, `arm`, `AO`, `Rough`, `Displacement` (+`blend`, `gltf`, `mtlx`, which are not images) | diff 787,261 · nor_gl 924,550 · Rough 369,775 · AO 516,013 · arm 261,147 | diff 2,772,609 · nor_gl 3,391,297 |
+| `red_brick` | `Diffuse`, `nor_gl`, `nor_dx`, `arm`, `AO`, `Rough`, `Displacement` — **no `rough_ao`** | diff 766,044 · nor_gl 1,052,038 · Rough 178,614 · AO 749,544 · arm 701,031 | diff 3,169,072 · nor_gl 4,327,452 |
+| `rock_wall_02` | `Diffuse`, `nor_gl`, `nor_dx`, `rough_ao`, `arm`, `AO`, `Rough`, `Displacement` | diff 303,985 · nor_gl 198,730 · Rough 254,824 · AO 112,221 | diff 1,209,071 · nor_gl 760,923 |
+
+Four consequences, all measured rather than assumed:
+
+- **The set is not uniform.** F31's `diff_png`/`Diffuse` split has a second half: `rough_ao` exists on two of the three
+  textures that load, `arm` on all three, and the separate `Rough` and `AO` maps on all three. The API documents **no
+  channel order** for `rough_ao` or `arm`, so a pack can only be used after its bits are measured from a pixel; the
+  unpacked maps are the ones a plan can build on today.
+- **The normal map has two spellings and only one is right.** `nor_gl` is glTF/OpenGL (Y up), which is the tangent
+  basis `src/renderer/materials.ts` draws with; `nor_dx` is DirectX and would bake the lighting upside down.
+- **1K fits the per-image envelope; 2K sets do not.** The envelope is `PLUGIN_LIMITS_DEFAULTS.material.imageChars`
+  (4,000,000 characters = 3,000,000 B of JPEG, `MATERIAL_TEXTURE_MAX_FILE_BYTES`). Every sampled 1K map is 112 KB–1.05 MB
+  and fits. At 2K the colour map fits for `church_bricks_02` (2,772,609 B) and not for `red_brick` (3,169,072 B), and a
+  **2K normal map fits nowhere** (3,391,297 and 4,327,452 B against `MAX_IMAGE_BYTES` 2,999,982).
+- **A full set is most of the library.** Data-URL characters are `ceil(bytes/3)*4`, against `libraryChars` 4,500,000:
+  `church_bricks_02` 1K is 2.28 M for colour + normal (51 %), 2.78 M with roughness (62 %), 3.46 M with AO (77 %);
+  `red_brick` 1K is 3.66 M (81 %); `rock_wall_02` 1K is 1.16 M (26 %). Importing a set is not the same act as importing
+  a texture, and no panel today shows the difference.
+
+**Why the plugin cannot fix it alone.** The editor's material model has the slots — `TextureChannel` is
+`albedo | normalMap | roughnessMap | metalnessMap | aoMap` (`src/renderer/materials.ts:11`) and the inspector imports a
+normal map by hand (`src/app/MaterialInspector.tsx:221`) — but an **import** does not: `StoredImport`
+(`src/editor/material-store.ts:65`) and `readImportRecord` (`:165`) carry `albedo` only, `importServiceMaterial`
+(`src/plugins/actions.ts`) fetches exactly one file from the descriptor's single `download.path`, and
+`PLUGIN_PANEL_ACTIONS` (`src/plugins/panels.ts:27`) is a closed three with no set among them. One stale bound sits in the
+path as well: `MaterialStore.setTexture` refuses any URL over **1,200,000** characters (`material-store.ts:363`), which
+is below the 4,000,000 envelope every other reader uses, so a 1K Poly Haven normal map (~1.23 M characters as a data URL)
+could not be applied through `Editor.importMaterialTexture` even if it had been fetched.
+
+The plan is [POLYHAVEN-ROADMAP.md](../POLYHAVEN-ROADMAP.md): PH02 is the editor work above, PH03–PH04 are the adapter
+and panel for a set, and PH01 is this entry. **Limits:** three textures measured (plus one 404), not the catalogue; no
+packed-map channel order is known; no timing was taken, so nothing here says what a four-map fetch costs a person.
+
+**F37 — two more “CC0” libraries cannot be carried by a browser plugin, and the reason is access, not licence (measured 2026-12-03).** Probing candidates for a third store:
+
+- **ShareTextures** (`sharetextures.com`, 1,700+ textures) calls its terms “Custom CC0” and bans, in as many words,
+  “automated downloading or content scraping”, “hotlinking”, and “redistributing our download URLs …”, adding that assets
+  may not be redistributed “in plugins or in collections”. A plugin that lists the catalogue, fetches the files through a
+  relay and embeds them in a world does all of those. **Refused.**
+- **FreePBR** (`freepbr.com`, 610 sets) is free for non-commercial use in games and asks that the file sets not be
+  redistributed elsewhere — a relay and a stored import both redistribute. **Refused.**
+- **texture.ninja** is genuinely CC0, but its textures are not seamless and the editor tiles every material 4× by default,
+  so it would ship visible seams. Deferred for quality, not licence.
+
+**F39 — a CC0 texture store can be carried, but its sets are not all the same size (measured 2026-12-03).** TextureCan
+(650 textures, CC0 1.0) is the first store this depot carries whose set is one zip, and three measurements shaped the
+provider: its **search is the store's own** (`/search/{q}/{page}/`, 20 rows, three pages for `brick`), its **categories are
+paths** (14 of them, of which the editor's 12-choice panel filter can offer 12), and its **1K archives vary by an order of
+magnitude** — `paper_0037` is 634,565 B while texture 361's is 9,685 KB, over the 8 MB a set may weigh in one request. The
+last one is a real refusal, not a bug: the relay refuses that texture's set with its own size in the sentence, and the same
+texture can still be imported through its single colour map. A store's catalogue size is not a promise that every asset
+fits.
+
+**F38 — every other CC0 candidate publishes a zip, not images (measured 2026-12-03).** `TextureCan` (650+ sets) serves a
+zip directly (`/downloads/{slug}/{slug}_{size}_{token}.zip`, 200 `application/zip`; `paper_0037` 1K is 634,565 B with 10
+entries — colour 177,220 B, roughness 89,991 B, `normal_opengl`, `normal_directx`, AO, height, preview, two txt).
+`cgbookcase` (582 sets) has predictable 1K **thumbnail** PNGs on its CDN but its full download sits behind a 5,323-byte
+scripted page with no file URL in it. `3DTextures.me` (1,300+ sets, CC0) exposes no download link in a post page at all.
+So a third store needs an **archive-aware import** — the capability `src/core/zip.ts` already gives the plugin packager —
+before it needs an adapter. Plan: [POLYHAVEN-ROADMAP.md](../POLYHAVEN-ROADMAP.md) §3b, PH10–PH14.

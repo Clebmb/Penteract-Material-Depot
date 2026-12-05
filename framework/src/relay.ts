@@ -15,8 +15,8 @@
  * `Access-Control-Allow-Origin: *` (the CDN echoes the caller's origin, which is not the same thing — CAPABILITIES F7).
  */
 import { readImageHeader, checkMaterialImage, checkSkyImage } from "./image.js";
-import { ProviderNotFound } from "./types.js";
-import type { ProviderAdapter, ProviderKind } from "./types.js";
+import { MATERIAL_MAP_CHANNELS, ProviderNotFound } from "./types.js";
+import type { MaterialMapChannel, ProviderAdapter, ProviderKind } from "./types.js";
 
 export interface RelayProvider {
   readonly adapter: ProviderAdapter;
@@ -154,9 +154,12 @@ export function createRelay(options: RelayOptions): Relay {
     // FX11: the catalogue is a snapshot of the store, so every card carries the day it was read. The panel shows tags on
     // the card and in the detail, which is where a person can see it without opening a separate page.
     const stamp = `snapshot ${provider.generatedAt.slice(0, 10)}`;
+    // F33/PH06: the credit the store declares is rendered, as a tag on every card, instead of sitting in a file nobody
+    // reads. The generator refuses a tag over the editor's 40-character cap, so this can never be silently dropped.
+    const credit = adapter.licence.tag;
     const assets = answer.assets.slice(0, 24).map((raw) => {
       const card = adapter.mapAsset(raw);
-      return { ...card, tags: [...(card.tags ?? []), stamp] };
+      return { ...card, tags: [...(card.tags ?? []), ...(credit ? [credit] : []), stamp] };
     });
     const body = {
       total: answer.total,
@@ -246,6 +249,92 @@ export function createRelay(options: RelayOptions): Relay {
     });
   };
 
+  /**
+   * PH03: one extra map of a texture, at `/v1/assets/{id}/map/{channel}` (with the same `?size=` rule as the colour map).
+   * A channel the store does not declare is a 404 that lists what it does serve, never a silent colour map in its place.
+   */
+  const serveMap = async (
+    provider: RelayProvider,
+    id: string,
+    channel: string,
+    asked: string,
+  ): Promise<Response> => {
+    const adapter = provider.adapter;
+    if (provider.kind !== "material")
+      return fail(404, `This host serves ${provider.kind} images; a texture's other maps belong to a materials host.`);
+    const channels = adapter.materialMaps ?? [];
+    if (!channels.length || !adapter.materialMap)
+      return fail(404, `This store serves one image per texture; it has no extra maps.`);
+    if (!(MATERIAL_MAP_CHANNELS as readonly string[]).includes(channel) || !channels.includes(channel as MaterialMapChannel))
+      return fail(404, `“${channel}” is not a map this store serves; it offers ${channels.join(", ")}.`);
+    const sizes = adapter.sizes ?? [];
+    const size = asked.trim();
+    if (size && sizes.length && !sizes.includes(size))
+      return fail(404, `“${id}” has no “${size}” image; this store serves ${sizes.join(", ")}.`);
+    let bytes: Uint8Array;
+    try {
+      bytes = (await adapter.materialMap(id, channel as MaterialMapChannel, size || undefined)).bytes;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : `“${id}” has no ${channel} in this store.`;
+      return fail(error instanceof ProviderNotFound ? 404 : 502, message);
+    }
+    if (bytes.byteLength > imageLimit)
+      return fail(502, `The ${channel} for “${id}” is ${bytes.byteLength} bytes, over the cap.`);
+    const read = readImageHeader(bytes);
+    if (!read.ok) return fail(502, read.message);
+    const shape = checkMaterialImage(read.header);
+    if (!shape.ok) return fail(502, shape.message);
+    return new Response(bytes.slice().buffer, {
+      status: 200,
+      headers: {
+        "content-type": TYPE[read.header.format] ?? "application/octet-stream",
+        "content-length": String(bytes.byteLength),
+        "cache-control": "public, max-age=86400",
+        "access-control-allow-origin": "*",
+      },
+    });
+  };
+
+  /**
+   * PH10: a store's set archive, at `/v1/assets/{id}/set.zip`.
+   *
+   * The relay does not open it — the editor does — so its only jobs are the host's, the size rule's, and proving the
+   * answer really is a zip: a store that answers an HTML error page with a 200 must not look like a set. The cap is the
+   * image cap, because the editor reads an archive through its image-sized request budget.
+   */
+  const serveArchive = async (provider: RelayProvider, id: string, asked: string): Promise<Response> => {
+    const adapter = provider.adapter;
+    if (provider.kind !== "material")
+      return fail(404, `This host serves ${provider.kind} images; a set archive belongs to a materials host.`);
+    if (!adapter.materialArchive || !adapter.materialZip)
+      return fail(404, `This store serves one image per map; it has no set archive.`);
+    const sizes = adapter.sizes ?? [];
+    const size = asked.trim();
+    if (size && sizes.length && !sizes.includes(size))
+      return fail(404, `“${id}” has no “${size}” archive; this store serves ${sizes.join(", ")}.`);
+    let bytes: Uint8Array;
+    try {
+      bytes = (await adapter.materialZip(id, size || undefined)).bytes;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : `“${id}” could not be fetched from this store.`;
+      return fail(error instanceof ProviderNotFound ? 404 : 502, message);
+    }
+    if (bytes.byteLength > imageLimit)
+      return fail(502, `The set archive for “${id}” is ${bytes.byteLength} bytes, over the ${imageLimit}-byte cap.`);
+    // A zip starts with “PK” and a record signature; anything else is a page or a document wearing a zip's name.
+    const zip = bytes.byteLength > 4 && bytes[0] === 0x50 && bytes[1] === 0x4b;
+    if (!zip) return fail(502, `“${id}” did not answer with a zip archive; a set is fetched as bytes, never as a page.`);
+    return new Response(bytes.slice().buffer, {
+      status: 200,
+      headers: {
+        "content-type": "application/zip",
+        "content-length": String(bytes.byteLength),
+        "cache-control": "public, max-age=86400",
+        "access-control-allow-origin": "*",
+      },
+    });
+  };
+
   return {
     get usage(): RelayUsage {
       return Object.freeze({ ...usage });
@@ -300,7 +389,18 @@ export function createRelay(options: RelayOptions): Relay {
       let response: Response;
       if (rest.length === 1 && rest[0] === "search") response = await search(provider, url);
       else if (rest[0] === "assets" && rest.length === 2) response = await detail(provider, decodeURIComponent(rest[1]!));
-      else if (rest[0] === "assets" && rest.length === 3) {
+      else if (rest[0] === "assets" && rest.length === 4 && rest[2] === "map") {
+        response = await serveMap(
+          provider,
+          decodeURIComponent(rest[1]!),
+          decodeURIComponent(rest[3]!),
+          url.searchParams.get("size") ?? "",
+        );
+        if (response.status === 200) usage.images += 1;
+      } else if (rest[0] === "assets" && rest.length === 3 && rest[2] === "set.zip") {
+        response = await serveArchive(provider, decodeURIComponent(rest[1]!), url.searchParams.get("size") ?? "");
+        if (response.status === 200) usage.images += 1;
+      } else if (rest[0] === "assets" && rest.length === 3) {
         response = await serve(provider, decodeURIComponent(rest[1]!), rest[2]!, url.searchParams.get("size") ?? "");
         if (response.status === 200) usage.images += 1;
       } else {
@@ -316,11 +416,23 @@ export function createRelay(options: RelayOptions): Relay {
 /** Exposed for the generated descriptors: the editor's own naming, so a card and a slot cannot drift apart. */
 export const relayPaths = (
   kind: ProviderKind,
-): { search: string; detail: string; download: string; preview: string; slot: "materials" | "skyboxes" } => ({
+): {
+  search: string;
+  detail: string;
+  download: string;
+  preview: string;
+  /** PH03: one request per extra map; `?size=` is appended by the generator when the store has sizes. */
+  map: (channel: MaterialMapChannel) => string;
+  /** PH10: the whole set as one zip, for a store that publishes one. */
+  archive: string;
+  slot: "materials" | "skyboxes";
+} => ({
   search: "/v1/search",
   detail: "/v1/assets/{id}",
   download: `/v1/assets/{id}/${SLOT_OF[kind].file}`,
   preview: "/v1/assets/{id}/preview.png",
+  map: (channel) => `/v1/assets/{id}/map/${channel}`,
+  archive: "/v1/assets/{id}/set.zip",
   slot: SLOT_OF[kind].slot,
 });
 

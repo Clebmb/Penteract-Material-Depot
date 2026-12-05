@@ -5,13 +5,15 @@
   "licence": {
     "id": "CC0-1.0",
     "url": "https://polyhaven.com/license",
-    "credit": "Assets from Poly Haven (polyhaven.com), CC0 1.0."
+    "credit": "Assets from Poly Haven (polyhaven.com), CC0 1.0.",
+    "tag": "Poly Haven · CC0 1.0"
   },
   "source": {
     "label": "Poly Haven"
   },
   "kinds": ["material"],
   "sizes": ["1K", "2K"],
+  "materialMaps": ["normalMap", "roughnessMap", "aoMap"],
   "facets": {
     "category": [
       { "neutral": "bricks", "value": "brick-block" },

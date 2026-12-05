@@ -9,6 +9,13 @@ editor knows this store's name, and `tests/polyhaven-second-store.spec.ts` shows
 - Search is an index over the store's whole catalogue (874 textures, 860,103 B, measured 2026-12-02), cached ten minutes; `category` and `sort`
   are answered by the adapter because the API has no search endpoint.
 - A material import is one CDN file: `diff_png["1k"].jpg`, 1024×1024, 769 KB for `church_bricks_02`.
+- **A texture is a set.** `/files/<id>` lists `nor_gl` (the glTF-convention normal), `Rough`, `AO` and the packed
+  `arm`/`rough_ao` beside the colour map. `provider.json` declares `materialMaps: ["normalMap", "roughnessMap", "aoMap"]`;
+  the relay serves each at `/v1/assets/{id}/map/{channel}?size=…`, and the editor imports whatever the panel asks for as
+  one palette row. `nor_dx`, `arm` and `rough_ao` are **not** served: the first is DirectX tangent space, the other two
+  publish no channel order (F36 in [docs/CAPABILITIES.md](../../docs/CAPABILITIES.md)). 2K normals exceed the per-image
+  envelope and are refused by name. The measurements, the cost of a set and the panel work are
+  [POLYHAVEN-ROADMAP.md](../../POLYHAVEN-ROADMAP.md) PH02–PH04.
 
 ## No skies, by measurement
 

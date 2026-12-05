@@ -31,6 +31,7 @@ with a verifier, the docs truth pass, and the closing chain re-run with one revo
 **What is still open, and named as such:** FX07's *publish* (built and verified locally, blocked on a Cloudflare account and
 two real host names), FX14's per-asset scale (F28, a stated 0.4.0 gap), and F35 (`Import & paint` degrades to an import
 when the selection is gone). None of them is a bullet another task is waiting on.
+
 FX14 closed with one stated gap: **7 of its 8 bullets** are done (palette grouping, multi-select, `Import & paint`, the
 first-run funnel, per-slot management, the measurements and **import size** — Poly Haven's 2K ships and refuses over-cap
 files by name, ambientCG stays 1K because it cannot know its JPEG size until streamed), while **per-asset scale (F28) is a
@@ -42,6 +43,13 @@ could answer the panel's search box; the third fixed the product shape (two entr
 browsers) and added skyboxes. This one settles **stacking**: the editor owns one shelf per asset kind, every store
 plugin is a source on it, and **All sources** is a genuine merged, ranked grid — which is why the plan now also
 carries the editor asks U6–U10 and two more tasks (FX13, FX14).
+
+**Then Poly Haven, below the store line (2026-12-03).** FX12 proved the framework with a second store; it did not finish
+that store. [POLYHAVEN-ROADMAP.md](POLYHAVEN-ROADMAP.md) plans what "fully implement Poly Haven" still means, and begins
+by recording what FX12 already ships, so nothing there is rebuilt. Its one real feature is PH02: a Poly Haven texture is
+a *set* of maps and the editor's import still carries one (`StoredImport`, `src/editor/material-store.ts:65`). Measured:
+four 1K maps are 3.46 M characters of the 4.5 M library, and a 2K normal map (4.33 MB) does not fit the 3,000,000 B
+file envelope at all.
 
 ---
 
