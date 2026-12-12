@@ -1,0 +1,106 @@
+{
+  "result_count": 240,
+  "page_count": 12,
+  "page_size": 20,
+  "page": 1,
+  "results": [
+    {
+      "id": "f1baf089-4ea2-46cb-9373-26e75e829fe2",
+      "title": "Red brick wall",
+      "indexed_on": "2019-04-26T21:16:57.107359Z",
+      "foreign_landing_url": "https://www.flickr.com/photos/65798313@N06/6186285060",
+      "url": "https://live.staticflickr.com/6173/6186285060_048f4af0af_b.jpg",
+      "creator": "Picdrome Public Domain Pictures",
+      "creator_url": "https://www.flickr.com/photos/65798313@N06",
+      "license": "cc0",
+      "license_version": "1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "provider": "flickr",
+      "source": "flickr",
+      "category": null,
+      "filesize": null,
+      "filetype": null,
+      "tags": [
+        {
+          "name": "brick",
+          "accuracy": null,
+          "unstable__provider": "flickr"
+        },
+        {
+          "name": "red",
+          "accuracy": null,
+          "unstable__provider": "flickr"
+        },
+        {
+          "name": "texture",
+          "accuracy": null,
+          "unstable__provider": "flickr"
+        },
+        {
+          "name": "wall",
+          "accuracy": null,
+          "unstable__provider": "flickr"
+        }
+      ],
+      "attribution": "\"Red brick wall\" by Picdrome Public Domain Pictures is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/.",
+      "fields_matched": [
+        "title",
+        "tags.name"
+      ],
+      "mature": false,
+      "height": 683,
+      "width": 1024,
+      "thumbnail": "https://api.openverse.org/v1/images/f1baf089-4ea2-46cb-9373-26e75e829fe2/thumb/",
+      "detail_url": "https://api.openverse.org/v1/images/f1baf089-4ea2-46cb-9373-26e75e829fe2/",
+      "related_url": "https://api.openverse.org/v1/images/f1baf089-4ea2-46cb-9373-26e75e829fe2/related/",
+      "unstable__sensitivity": []
+    },
+    {
+      "id": "e28069c2-e84f-45b9-b1aa-857eb16c635c",
+      "title": "brick, wall, textura",
+      "indexed_on": "2020-04-18T00:57:31.268638Z",
+      "foreign_landing_url": "https://www.flickr.com/photos/68782296@N04/6343992973",
+      "url": "https://live.staticflickr.com/6040/6343992973_43cbc74a43_b.jpg",
+      "creator": "bartoszjanusz",
+      "creator_url": "https://www.flickr.com/photos/68782296@N04",
+      "license": "cc0",
+      "license_version": "1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "provider": "flickr",
+      "source": "flickr",
+      "category": null,
+      "filesize": null,
+      "filetype": null,
+      "tags": [
+        {
+          "name": "brick",
+          "accuracy": null,
+          "unstable__provider": "flickr"
+        },
+        {
+          "name": "texturakamieniemur",
+          "accuracy": null,
+          "unstable__provider": "flickr"
+        },
+        {
+          "name": "wall",
+          "accuracy": null,
+          "unstable__provider": "flickr"
+        }
+      ],
+      "attribution": "\"brick, wall, textura\" by bartoszjanusz is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/.",
+      "fields_matched": [
+        "description",
+        "title",
+        "tags.name"
+      ],
+      "mature": false,
+      "height": 680,
+      "width": 1024,
+      "thumbnail": "https://api.openverse.org/v1/images/e28069c2-e84f-45b9-b1aa-857eb16c635c/thumb/",
+      "detail_url": "https://api.openverse.org/v1/images/e28069c2-e84f-45b9-b1aa-857eb16c635c/",
+      "related_url": "https://api.openverse.org/v1/images/e28069c2-e84f-45b9-b1aa-857eb16c635c/related/",
+      "unstable__sensitivity": []
+    }
+  ]
+}

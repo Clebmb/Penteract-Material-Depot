@@ -157,9 +157,11 @@ export function createRelay(options: RelayOptions): Relay {
     // F33/PH06: the credit the store declares is rendered, as a tag on every card, instead of sitting in a file nobody
     // reads. The generator refuses a tag over the editor's 40-character cap, so this can never be silently dropped.
     const credit = adapter.licence.tag;
+    // PH15: a keyed store's card says whose key signs the request, beside the credit and before the snapshot stamp.
+    const keyTag = adapter.keyTag;
     const assets = answer.assets.slice(0, 24).map((raw) => {
       const card = adapter.mapAsset(raw);
-      return { ...card, tags: [...(card.tags ?? []), ...(credit ? [credit] : []), stamp] };
+      return { ...card, tags: [...(card.tags ?? []), ...(credit ? [credit] : []), ...(keyTag ? [keyTag] : []), stamp] };
     });
     const body = {
       total: answer.total,

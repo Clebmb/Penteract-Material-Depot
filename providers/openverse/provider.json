@@ -1,0 +1,33 @@
+{
+  "id": "morematerials.openverse",
+  "label": "Openverse Photos",
+  "homepage": "https://openverse.org",
+  "licence": {
+    "id": "CC0-1.0",
+    "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "credit": "Photos from Openverse (openverse.org), CC0 1.0.",
+    "tag": "Openverse · CC0 1.0"
+  },
+  "source": {
+    "label": "Openverse"
+  },
+  "kinds": ["material"],
+  "relay": {
+    "host": "openverse-materials.penteract.example",
+    "label": "Openverse Photos",
+    "purpose": "Search Openverse's CC0 photos and import one as a flat texture. A photo has no normal or roughness map, and every card names its creator."
+  },
+  "panels": {
+    "material": {
+      "title": "Openverse photos",
+      "search": {
+        "label": "Search photos",
+        "placeholder": "brick wall, asphalt, fabric…"
+      }
+    }
+  },
+  "actions": {
+    "material": ["importMaterial", "applyMaterial"]
+  },
+  "tileUnits": 4
+}

@@ -3,7 +3,7 @@
  *
  *   1. the contract suite     — vitest over framework, adapters, generator and relay
  *   2. fixture drift          — every committed fixture against tooling/fixtures.lock.json
- *   3. pack                   — both archives, through the editor's own packager, with the fixture hosts
+ *   3. pack                   — every store's archive, through the editor's own packager, with the fixture hosts
  *   4. install-test           — the archive installed into the real editor (`tests/ambientcg-plugin.spec.ts`)
  *
  * "Green" means the archive this chain produced is the archive the editor installed: step 3 writes where step 4 reads,
@@ -43,10 +43,20 @@ const skipE2E = process.argv.includes("--skip-e2e");
 const AMBIENT = "morematerials.ambientcg";
 const POLY = "morematerials.polyhaven";
 const TEXTURE = "morematerials.texturecan";
+const CGBOOK = "morematerials.cgbookcase";
+const THREED = "morematerials.3dtextures";
+const OPENVERSE = "morematerials.openverse";
+const PIXABAY = "morematerials.pixabay";
+const PEXELS = "morematerials.pexels";
 const AMBIENT_HOST = "ambientcg-materials.fixture-plugins.com";
 const AMBIENT_SKY = "ambientcg-skyboxes.fixture-plugins.com";
 const POLY_HOST = "polyhaven-materials.fixture-plugins.com";
 const TEXTURE_HOST = "texturecan-materials.fixture-plugins.com";
+const CGBOOK_HOST = "cgbookcase-materials.fixture-plugins.com";
+const THREED_HOST = "3dtextures-materials.fixture-plugins.com";
+const OPENVERSE_HOST = "openverse-materials.fixture-plugins.com";
+const PIXABAY_HOST = "pixabay-materials.fixture-plugins.com";
+const PEXELS_HOST = "pexels-materials.fixture-plugins.com";
 
 const started = Date.now();
 const step = (index, title) => console.log(`\n[${index}/4] ${title}`);
@@ -89,6 +99,11 @@ const bundles = [
   ["providers/ambientcg/package.ts", ".cache/build/chain-ambient.mjs"],
   ["providers/polyhaven/package.ts", ".cache/build/chain-poly.mjs"],
   ["providers/texturecan/package.ts", ".cache/build/chain-texturecan.mjs"],
+  ["providers/cgbookcase/package.ts", ".cache/build/chain-cgbookcase.mjs"],
+  ["providers/3dtextures/package.ts", ".cache/build/chain-3dtextures.mjs"],
+  ["providers/openverse/package.ts", ".cache/build/chain-openverse.mjs"],
+  ["providers/pixabay/package.ts", ".cache/build/chain-pixabay.mjs"],
+  ["providers/pexels/package.ts", ".cache/build/chain-pexels.mjs"],
 ];
 for (const [entry, outfile] of bundles) {
   await build({
@@ -107,10 +122,20 @@ run(
 );
 run("Poly Haven pack", `node .cache/build/chain-poly.mjs --host ${POLY_HOST} --out "${OUT}"`, PLUGIN);
 run("TextureCan pack", `node .cache/build/chain-texturecan.mjs --host ${TEXTURE_HOST} --out "${OUT}"`, PLUGIN);
+run("cgbookcase pack", `node .cache/build/chain-cgbookcase.mjs --host ${CGBOOK_HOST} --out "${OUT}"`, PLUGIN);
+run("3DTextures.me pack", `node .cache/build/chain-3dtextures.mjs --host ${THREED_HOST} --out "${OUT}"`, PLUGIN);
+run("Openverse pack", `node .cache/build/chain-openverse.mjs --host ${OPENVERSE_HOST} --out "${OUT}"`, PLUGIN);
+run("Pixabay pack", `node .cache/build/chain-pixabay.mjs --host ${PIXABAY_HOST} --out "${OUT}"`, PLUGIN);
+run("Pexels pack", `node .cache/build/chain-pexels.mjs --host ${PEXELS_HOST} --out "${OUT}"`, PLUGIN);
 for (const archive of [
   `${AMBIENT}-0.2.0.penteract-plugin.zip`,
   `${POLY}-0.2.0.penteract-plugin.zip`,
   `${TEXTURE}-0.2.0.penteract-plugin.zip`,
+  `${CGBOOK}-0.2.0.penteract-plugin.zip`,
+  `${THREED}-0.2.0.penteract-plugin.zip`,
+  `${OPENVERSE}-0.2.0.penteract-plugin.zip`,
+  `${PIXABAY}-0.2.0.penteract-plugin.zip`,
+  `${PEXELS}-0.2.0.penteract-plugin.zip`,
 ]) {
   const file = path.join(OUT, archive);
   const size = fs.existsSync(file) ? fs.statSync(file).size : 0;

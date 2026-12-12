@@ -29,6 +29,7 @@ import {
   memberMatcher,
   parseAsset,
   pickDownload,
+  tileUnitsOf,
   tokenOf,
   type CatalogueRecord,
   type StoreAsset,
@@ -139,7 +140,15 @@ function downloadsOf(asset: StoreAsset, type: RawCategory["type"]): Record<strin
   return out;
 }
 
-function recordOf(asset: StoreAsset, categories: readonly RawCategory[], type: RawCategory["type"]): CatalogueRecord {
+function recordOf(
+  asset: StoreAsset,
+  categories: readonly RawCategory[],
+  type: RawCategory["type"],
+  dimensions: ReadonlyMap<string, number>,
+): CatalogueRecord {
+  // PH09: the row's measured size is kept in the snapshot too, so an offline answer carries the same scale as a live one.
+  // The size comes from the v2 pass below, because v3's rows do not carry it.
+  const units = tileUnitsOf({ ...asset, dimensionX: dimensions.get(asset.id) });
   return {
     id: asset.id,
     title: asset.title ?? asset.id,
@@ -150,6 +159,7 @@ function recordOf(asset: StoreAsset, categories: readonly RawCategory[], type: R
     downloads: downloadsOf(asset, type),
     releasedAt: asset.releaseDate ?? "",
     popularity: Number(asset.downloadStatistics?.total ?? 0) || 0,
+    ...(units === undefined ? {} : { tileUnits: units }),
   };
 }
 
@@ -175,8 +185,39 @@ async function fetchPage(type: RawCategory["type"], offset: number): Promise<Pag
   return { assets, total: Number.isFinite(total) ? total : assets.length };
 }
 
+/**
+ * PH09: ambientCG's v3 rows carry no physical size, even when `include` names `dimensionX` (measured 2026-12-09: a v3 row
+ * has id, type, title, tags, maps, downloads, thumbnails, releaseDate and downloadStatistics only). The v2 `full_json`
+ * list carries `dimensionX`/`dimensionY` in centimetres on every entry, 100 a page, so the builder makes one extra pass
+ * over it and merges by `assetId`. The answers land in `.cache/http/` like every other request, so a re-run asks for
+ * nothing.
+ */
+async function fetchDimensions(type: RawCategory["type"]): Promise<Map<string, number>> {
+  const dimensions = new Map<string, number>();
+  const limit = 100;
+  for (let offset = 0; ; offset += limit) {
+    const url = new URL("https://ambientcg.com/api/v2/full_json");
+    url.searchParams.set("type", type === "material" ? "Material" : "HDRI");
+    url.searchParams.set("sort", "alphabet");
+    url.searchParams.set("limit", String(limit));
+    url.searchParams.set("offset", String(offset));
+    const payload = (await json(url.toString())) as Record<string, unknown>;
+    const list = Array.isArray(payload["foundAssets"]) ? payload["foundAssets"] : [];
+    for (const entry of list) {
+      if (!entry || typeof entry !== "object") continue;
+      const row = entry as Record<string, unknown>;
+      const id = typeof row["assetId"] === "string" ? row["assetId"] : "";
+      const centimetres = Number(row["dimensionX"]);
+      if (id && Number.isFinite(centimetres) && centimetres > 0) dimensions.set(id, centimetres);
+    }
+    if (list.length < limit) break;
+  }
+  return dimensions;
+}
+
 async function buildKind(kind: "material" | "sky", type: RawCategory["type"], categories: readonly RawCategory[]) {
   const started = Date.now();
+  const dimensions = await fetchDimensions(type);
   const seen = new Set<string>();
   const assets: StoreAsset[] = [];
   let total = 0;
@@ -193,7 +234,9 @@ async function buildKind(kind: "material" | "sky", type: RawCategory["type"], ca
     if (page.assets.length < LIMIT || assets.length >= total) break;
   }
 
-  const records = assets.map((asset) => recordOf(asset, categories, type)).sort((a, b) => a.id.localeCompare(b.id));
+  const records = assets
+    .map((asset) => recordOf(asset, categories, type, dimensions))
+    .sort((a, b) => a.id.localeCompare(b.id));
   const expected = new Map(
     categories.filter((category) => category.type === type).map((category) => [category.id, category.count]),
   );
@@ -240,8 +283,8 @@ async function buildKind(kind: "material" | "sky", type: RawCategory["type"], ca
     tags: record.maps.slice(0, 6),
   }));
   console.log(
-    `BUILD kind=${kind} total=${total} kept=${records.length} pages=${pages} categories=${expected.size} ` +
-      `unmapped=${unmapped.length} mismatched=${mismatched.length + extra.length} bytes=${bytes} ` +
+          `BUILD kind=${kind} total=${total} kept=${records.length} pages=${pages} categories=${expected.size} ` +
+      `dimensions=${dimensions.size} unmapped=${unmapped.length} mismatched=${mismatched.length + extra.length} bytes=${bytes} ` +
       `page24=${JSON.stringify(card).length}B secs=${((Date.now() - started) / 1000).toFixed(1)}`,
   );
   if (unmapped.length) console.log(`  unmapped ids: ${unmapped.slice(0, 20).join(", ")}${unmapped.length > 20 ? " …" : ""}`);

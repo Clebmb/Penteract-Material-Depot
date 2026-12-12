@@ -72,6 +72,9 @@ export interface StoreAsset {
   readonly thumbnails?: Readonly<Record<string, string>>;
   readonly releaseDate?: string;
   readonly downloadStatistics?: { readonly total?: number };
+  /** PH09: the asset's physical width and height in centimetres, as every search row publishes them. */
+  readonly dimensionX?: number;
+  readonly dimensionY?: number;
 }
 
 /**
@@ -90,6 +93,8 @@ export interface CatalogueRecord {
   readonly releasedAt: string;
   /** The store's own total download count, for `sort=popular`. */
   readonly popularity: number;
+  /** PH09: the measured scale in metres (`dimensionX / 100`); absent in a catalogue built before U11. */
+  readonly tileUnits?: number;
 }
 
 /** A catalogue row as the contract's raw asset, so a snapshot answer and a live answer are the same shape. */
@@ -109,6 +114,7 @@ export function recordToRaw(record: CatalogueRecord, kind: ProviderKind): RawAss
       size: download.size,
     })),
     preview: record.preview,
+    ...(record.tileUnits === undefined ? {} : { tileUnits: record.tileUnits }),
   };
 }
 
@@ -152,6 +158,10 @@ export function parseAsset(raw: unknown): StoreAsset | null {
     : {};
   const downloads = downloadsOf(raw["downloads"]);
   const statistics = isRecord(raw["downloadStatistics"]) ? raw["downloadStatistics"] : undefined;
+  const centimetres = (value: unknown): number | undefined =>
+    typeof value === "number" && Number.isFinite(value) && value > 0 ? value : undefined;
+  const dimensionX = centimetres(raw["dimensionX"]);
+  const dimensionY = centimetres(raw["dimensionY"]);
   return {
     id,
     ...(text(raw["title"]) ? { title: text(raw["title"]) } : {}),
@@ -164,7 +174,24 @@ export function parseAsset(raw: unknown): StoreAsset | null {
     ...(statistics && Number.isFinite(Number(statistics["total"]))
       ? { downloadStatistics: { total: Number(statistics["total"]) } }
       : {}),
+    ...(dimensionX === undefined ? {} : { dimensionX }),
+    ...(dimensionY === undefined ? {} : { dimensionY }),
   };
+}
+
+const roundUnits = (value: number): number => Math.round(value * 100) / 100;
+
+/**
+ * PH09/U11: the physical size ambientCG publishes on every search row, as the editor's tile size.
+ *
+ * `dimensionX` is in centimetres and the site prints the same number in metres (“ca. 1.7 m” for `Carpet016`'s 170),
+ * so the metre value is exact to two decimals — never a rounded guess. A row with no size, or one outside the editor's
+ * 0.25–64 range, carries none and the descriptor's single value stays in force.
+ */
+export function tileUnitsOf(asset: StoreAsset): number | undefined {
+  if (asset.dimensionX === undefined) return undefined;
+  const metres = roundUnits(asset.dimensionX / 100);
+  return metres >= 0.25 && metres <= 64 ? metres : undefined;
 }
 
 /**
@@ -229,6 +256,8 @@ export function rawOf(asset: StoreAsset, kind: ProviderKind): RawAsset {
     tags: asset.tags ?? [],
     downloads: asset.downloads ?? [],
     preview: asset.thumbnails?.["512-PNG"] ?? asset.thumbnails?.["256-PNG"] ?? "",
+    // PH09: a card's own scale wins over the descriptor's, so a 1.7 m carpet paints at 1.7.
+    ...(tileUnitsOf(asset) === undefined ? {} : { tileUnits: tileUnitsOf(asset) }),
   };
 }
 
@@ -293,10 +322,12 @@ export function cardOf(raw: RawAsset): ProviderCard {
   // subtitle: what it is, that it is CC0, and which resolution class the import downloads (`1K` for the material's
   // colour map, `2K` for the sky panorama). The exact pixels are named by the import notice once the bytes are read.
   const resolution = text(raw["kind"]) === "sky" ? "2K" : "1K";
+  const units = typeof raw["tileUnits"] === "number" && Number.isFinite(raw["tileUnits"]) ? roundUnits(raw["tileUnits"]) : undefined;
   return {
     id,
     title: text(raw.title) || id,
     subtitle: `${category || "ambientCG"} · CC0 · ${resolution}`,
+    ...(units === undefined ? {} : { tileUnits: units }),
     // The editor refuses a card link on a host the plugin does not declare (`services.ts`), so every card image is a
     // path on the relay; the grid draws the 256 px preview, not the 1.4 MB colour map.
     image: `/v1/assets/${encodeURIComponent(id)}/preview.png`,

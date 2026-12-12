@@ -1,17 +1,37 @@
 {
   "version": 1,
   "files": {
+    "morematerials.3dtextures-0.2.0.penteract-plugin.zip": {
+      "size": 22493,
+      "sha256": "05488a2da88ce2f3f76de1ceb817c3010d6a76a0baf78d43b4bd5e8de8d19847"
+    },
     "morematerials.ambientcg-0.2.0.penteract-plugin.zip": {
-      "size": 11218,
-      "sha256": "8f0308ba4ef646a493cb97b3370d1f28b4c204def83ad47d5d5542766a778e6a"
+      "size": 11346,
+      "sha256": "5457dda2a0bf29f7e53f2bf6d0df48c9846968b8b4ed9249784b5649ab71cb7f"
+    },
+    "morematerials.cgbookcase-0.2.0.penteract-plugin.zip": {
+      "size": 97045,
+      "sha256": "e98d0418330ffe3e4d76ec97f7d8087edf818cd79d3043815b3b7fe1f5a894bc"
+    },
+    "morematerials.openverse-0.2.0.penteract-plugin.zip": {
+      "size": 10994,
+      "sha256": "1f7f2e015e6ee18720b833b0a367087dec1cda1ebe9df3f5aba897d0b207e66a"
+    },
+    "morematerials.pexels-0.2.0.penteract-plugin.zip": {
+      "size": 7967,
+      "sha256": "46ffc2cdedea75211bec45dd46450b6bb935d9601f7b6302013ecee51b242809"
+    },
+    "morematerials.pixabay-0.2.0.penteract-plugin.zip": {
+      "size": 10204,
+      "sha256": "e1a76b243563a1d98cc62bd77a68601f05d53cb177204a31e52afbe499730299"
     },
     "morematerials.polyhaven-0.2.0.penteract-plugin.zip": {
-      "size": 13206,
-      "sha256": "9590f73ac84c4aae25e03402eb699ba1137cf93ec307cb17f31a700b6d521ae6"
+      "size": 13270,
+      "sha256": "cb10c0ea5b7baaad7f31a88505b93f1cb829e2380dd09ff522779a1480403882"
     },
     "morematerials.texturecan-0.2.0.penteract-plugin.zip": {
-      "size": 109292,
-      "sha256": "a561643f5e2426d8207c7b663a773dd4309e4cf1443a805b56596fd02c9ba130"
+      "size": 109356,
+      "sha256": "2ab626b3b05292fd472b6fa3049411f3bf0ef219c2e2b1af421ae3fd90f40eb5"
     }
   }
 }

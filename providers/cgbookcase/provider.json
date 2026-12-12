@@ -1,0 +1,77 @@
+{
+  "id": "morematerials.cgbookcase",
+  "label": "cgbookcase Materials",
+  "homepage": "https://www.cgbookcase.com",
+  "licence": {
+    "id": "CC0-1.0",
+    "url": "https://www.cgbookcase.com/textures",
+    "credit": "Textures from cgbookcase (cgbookcase.com), CC0 1.0.",
+    "tag": "cgbookcase · CC0 1.0"
+  },
+  "source": {
+    "label": "cgbookcase"
+  },
+  "kinds": ["material"],
+  "sizes": ["1K", "2K"],
+  "materialArchive": {
+    "color": "_BaseColor",
+    "maps": {
+      "normalMap": "_Normal",
+      "roughnessMap": "_Roughness",
+      "aoMap": "_AO"
+    }
+  },
+  "facets": {
+    "category": [
+      { "neutral": "ceramic", "value": "tiles" },
+      { "neutral": "organic", "value": "leaves" },
+      { "neutral": "asphalt", "value": "road" },
+      { "neutral": "concrete", "value": "walls" },
+      { "neutral": "metal", "value": "metal" },
+      { "neutral": "stone", "value": "rock" },
+      { "neutral": "textiles", "value": "fabric" },
+      { "neutral": "wood", "value": "wood" },
+      { "neutral": "ground", "value": "floor" },
+      { "neutral": "other", "value": "parquet" },
+      { "neutral": "paper", "value": "patterns" }
+    ]
+  },
+  "relay": {
+    "host": "cgbookcase-materials.penteract.example",
+    "label": "cgbookcase Materials",
+    "purpose": "Search cgbookcase's CC0 textures and import a whole PBR set — colour, normal, roughness and AO — as one archive."
+  },
+  "panels": {
+    "material": {
+      "title": "cgbookcase textures",
+      "search": {
+        "label": "Search textures",
+        "placeholder": "bark, tiles, fabric…"
+      },
+      "filters": [
+        {
+          "id": "category",
+          "label": "Category",
+          "param": "category",
+          "choices": [
+            { "value": "tiles", "label": "Tiles" },
+            { "value": "leaves", "label": "Leaves" },
+            { "value": "road", "label": "Road" },
+            { "value": "walls", "label": "Walls" },
+            { "value": "metal", "label": "Metal" },
+            { "value": "rock", "label": "Rock" },
+            { "value": "fabric", "label": "Fabric" },
+            { "value": "wood", "label": "Wood" },
+            { "value": "floor", "label": "Floor" },
+            { "value": "parquet", "label": "Parquet" },
+            { "value": "patterns", "label": "Patterns" }
+          ]
+        }
+      ]
+    }
+  },
+  "actions": {
+    "material": ["importMaterial", "applyMaterial"]
+  },
+  "tileUnits": 4
+}

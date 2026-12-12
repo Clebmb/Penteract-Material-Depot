@@ -9,7 +9,11 @@
   "include": [
     "ambientcg",
     "polyhaven",
-    "texturecan"
+    "texturecan",
+    "cgbookcase",
+    "3dtextures",
+    "openverse",
+    "pixabay"
   ],
   "exclude": [
     "ambientcg/*.test.ts",
@@ -17,6 +21,14 @@
     "polyhaven/*.test.ts",
     "polyhaven/package.ts",
     "texturecan/*.test.ts",
-    "texturecan/package.ts"
+    "texturecan/package.ts",
+    "cgbookcase/*.test.ts",
+    "cgbookcase/package.ts",
+    "3dtextures/*.test.ts",
+    "3dtextures/package.ts",
+    "openverse/*.test.ts",
+    "openverse/package.ts",
+    "pixabay/*.test.ts",
+    "pixabay/package.ts"
   ]
 }

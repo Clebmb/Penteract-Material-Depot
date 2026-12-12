@@ -47,6 +47,37 @@ describe("FX05 generator", () => {
     ]);
   });
 
+  it("writes a keyed store's disclosure into the purpose the consent screen shows (PH15)", () => {
+    const plugin = generatePlugin({
+      ...provider(),
+      key: { env: "PIXABAY_API_KEY", disclosure: "Searches use the relay operator's free Pixabay key.", tag: "operator's key" },
+    });
+    const services = (plugin.manifest as { services: { purpose: string }[] }).services;
+    for (const service of services) {
+      expect(service.purpose).toBe(
+        "Search AmbientCG Materials and fetch what you choose to import. Searches use the relay operator's free Pixabay key.",
+      );
+      // The editor's cap, measured by FX08, still holds with the sentence appended.
+      expect(service.purpose.length).toBeLessThanOrEqual(140);
+    }
+  });
+
+  it("refuses a keyed store whose disclosure would overflow the purpose (PH15)", () => {
+    const long = "Searches use the relay operator's own free key and the operator's quota is shared by every user of it now.";
+    expect(refusal((value) => ({ key: { env: "PIXABAY_API_KEY", disclosure: long, tag: "operator's key" } }))).toContain(
+      "characters together; the editor allows 140",
+    );
+  });
+
+  it("refuses a key name that is not an environment variable (PH15)", () => {
+    expect(refusal((value) => ({ key: { env: "pixabay-api-key", disclosure: "Keyed.", tag: "key" } }))).toContain(
+      "must look like PIXABAY_API_KEY",
+    );
+    expect(refusal((value) => ({ key: { env: "PIXABAY_API_KEY", disclosure: "Keyed.", tag: "x".repeat(41) } }))).toContain(
+      "allows 40",
+    );
+  });
+
   it("writes one service, panel and slot per declared kind", () => {
     const plugin = generatePlugin(provider());
     expect(Object.keys(plugin.files).sort()).toEqual([
@@ -93,7 +124,7 @@ describe("FX05 generator", () => {
       // FX14: two declared sizes become a selector, so the path carries the choice and the sizes are declared.
       download: { path: "/v1/assets/{id}/material.jpg?size={size}", tileUnits: 4, sizes: ["1k", "2k"] },
     });
-    expect(Object.keys(service.search.fields)).toEqual(["id", "title", "subtitle", "image", "tags"]);
+    expect(Object.keys(service.search.fields)).toEqual(["id", "title", "subtitle", "image", "tags", "tileUnits"]);
 
     const skyService = JSON.parse(plugin.files["services/skyboxes.json"]!);
     expect(skyService.download.path).toBe("/v1/assets/{id}/sky.jpg");
@@ -164,7 +195,11 @@ describe("FX05 generator", () => {
       "same relay host",
     );
     expect(refusal(() => ({ source: { label: "x".repeat(41) } }))).toContain("allows 40");
-    expect(refusal(() => ({ tileUnits: 65 }))).toContain("whole number from 1 to 64");
+    expect(refusal(() => ({ tileUnits: 65 }))).toContain("number from 0.25 to 64");
+    // U11: a store whose whole catalogue is one measured size may declare it as a decimal.
+    expect(
+      JSON.parse(generatePlugin({ ...provider(), tileUnits: 1.7 }).files["services/materials.json"]!).download.tileUnits,
+    ).toBe(1.7);
     expect(
       refusal((value) => ({
         panels: { ...value.panels, material: { ...value.panels.material, filters: Array(5).fill({ id: "category", label: "Category", param: "category", choices: [] }) } },

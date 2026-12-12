@@ -1,0 +1,215 @@
+[
+ {
+  "title": "Birch Bark 01",
+  "tags": [
+   "bark",
+   "wood",
+   "forest",
+   "tree"
+  ],
+  "releasedate": "2026-10-23",
+  "resolution": 6,
+  "files": [
+   "AO",
+   "Base_Color",
+   "Height",
+   "Normal",
+   "Roughness"
+  ],
+  "doublesided": false,
+  "colors": [
+   "brown",
+   "white"
+  ],
+  "categories": [
+   "Bark"
+  ],
+  "oneType": "pbr-scanned",
+  "id": 585,
+  "queries": [
+   "bark",
+   "wood",
+   "forest",
+   "tree",
+   "birch",
+   "01"
+  ]
+ },
+ {
+  "title": "Black Tiles 07",
+  "tags": [
+   "tiles",
+   "tile"
+  ],
+  "releasedate": "2020-06-30",
+  "resolution": 4,
+  "files": [
+   "AO",
+   "Base_Color",
+   "Height",
+   "Normal",
+   "Roughness"
+  ],
+  "doublesided": false,
+  "colors": [
+   "black"
+  ],
+  "categories": [
+   "Tiles"
+  ],
+  "oneType": "pbr-procedural",
+  "id": 486,
+  "queries": [
+   "tiles",
+   "tile",
+   "black",
+   "07"
+  ]
+ },
+ {
+  "title": "Jeans 03",
+  "tags": [
+   "fabric",
+   "jeans",
+   "denim"
+  ],
+  "releasedate": "2020-02-26",
+  "resolution": 2,
+  "files": [
+   "Base_Color",
+   "Height",
+   "Normal",
+   "Roughness"
+  ],
+  "doublesided": false,
+  "colors": [
+   "blue"
+  ],
+  "categories": [
+   "Fabric"
+  ],
+  "oneType": "pbr-procedural",
+  "id": 433,
+  "queries": [
+   "fabric",
+   "jeans",
+   "denim",
+   "03"
+  ]
+ },
+ {
+  "title": "Manhole Cover 16",
+  "tags": [
+   "street",
+   "road",
+   "city",
+   "manhole",
+   "cover",
+   "drain"
+  ],
+  "releasedate": "2024-09-26",
+  "resolution": 8,
+  "files": [
+   "Base_Color",
+   "Height",
+   "Mask",
+   "Metallic",
+   "Normal",
+   "Roughness"
+  ],
+  "doublesided": false,
+  "colors": [
+   "grey",
+   "brown"
+  ],
+  "categories": [
+   "Road"
+  ],
+  "oneType": "pbr-scanned",
+  "id": 569,
+  "queries": [
+   "street",
+   "road",
+   "city",
+   "manhole",
+   "cover",
+   "drain",
+   "16"
+  ]
+ },
+ {
+  "title": "Wooden Plates Floor 01",
+  "tags": [
+   "wood",
+   "wooden",
+   "plates",
+   "floor",
+   "Immersion VR"
+  ],
+  "releasedate": "2019-11-07",
+  "resolution": 4,
+  "files": [
+   "Base_Color",
+   "Height",
+   "Normal",
+   "Roughness"
+  ],
+  "doublesided": false,
+  "colors": [
+   "brown"
+  ],
+  "categories": [
+   "Wood"
+  ],
+  "oneType": "pbr-procedural",
+  "id": 407,
+  "queries": [
+   "wood",
+   "wooden",
+   "plates",
+   "floor",
+   "immersion vr",
+   "01"
+  ]
+ },
+ {
+  "title": "Old Iron 01",
+  "tags": [
+   "old",
+   "iron",
+   "metal",
+   "metallic",
+   "Old Iron 01",
+   "old iron 01",
+   "old iron"
+  ],
+  "releasedate": "2019-05-01",
+  "resolution": 4,
+  "files": [
+   "Base_Color",
+   "Height",
+   "Metallic",
+   "Normal",
+   "Roughness"
+  ],
+  "doublesided": false,
+  "colors": [
+   "grey"
+  ],
+  "categories": [
+   "Metal"
+  ],
+  "oneType": "pbr-procedural",
+  "id": 346,
+  "queries": [
+   "old",
+   "iron",
+   "metal",
+   "metallic",
+   "old iron 01",
+   "old iron 01",
+   "old iron",
+   "01"
+  ]
+ }
+]

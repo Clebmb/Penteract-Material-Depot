@@ -148,6 +148,34 @@ describe("FX06 ambientCG vocabulary", () => {
     expect(card).not.toHaveProperty("detailUrl");
   });
 
+  it("carries the store's own size as the card's scale (PH09)", () => {
+    // Measured rows: Carpet016 170 cm = the site's “ca. 1.7 m”, Tiles105 100 cm = 1 m, and a row with no size.
+    const answer = parseSearch(
+      {
+        totalResults: 4,
+        assets: [
+          { id: "Carpet016", title: "Carpet 016", type: "material", dimensionX: 170, dimensionY: 170 },
+          { id: "Tiles105", title: "Tiles 105", type: "material", dimensionX: 100 },
+          { id: "Plain", title: "Plain", type: "material" },
+          // Below the editor's 0.25 minimum, so the descriptor's value stays in force rather than an invented clamp.
+          { id: "Flake", title: "Flake", type: "material", dimensionX: 20 },
+        ],
+      },
+      "material",
+    );
+    expect(answer.assets.map((raw) => raw["tileUnits"])).toEqual([1.7, 1, undefined, undefined]);
+    expect(cardOf(answer.assets[0]!).tileUnits).toBe(1.7);
+    expect(cardOf(answer.assets[1]!).tileUnits).toBe(1);
+    expect(cardOf(answer.assets[2]!)).not.toHaveProperty("tileUnits");
+    expect(cardOf(answer.assets[3]!)).not.toHaveProperty("tileUnits");
+    // Every existing field is unchanged beside it.
+    expect(cardOf(answer.assets[0]!)).toMatchObject({
+      id: "Carpet016",
+      subtitle: "Carpet · CC0 · 1K",
+      image: "/v1/assets/Carpet016/preview.png",
+    });
+  });
+
   it("picks the resolution a panel imports, and names the store when there is none", () => {
     const many: StoreDownload[] = [
       { attributes: "2K-JPG", extension: "zip", url: "2k-jpg", size: 2 },

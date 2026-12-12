@@ -14,6 +14,7 @@ import {
   type ProviderKind,
 } from "./types.js";
 import { relayPaths } from "./relay.js";
+import { KEY_ENV, type ProviderKey } from "./keys.js";
 
 export interface ProviderFile {
   readonly id: string;
@@ -44,6 +45,12 @@ export interface ProviderFile {
     readonly color: string;
     readonly maps?: Readonly<Partial<Record<MaterialMapChannel, string>>>;
   };
+  /**
+   * PH15: present only when the store's key lives in the relay. The generator appends the disclosure to the service
+   * purpose (so the consent screen says whose key signs the request) and keeps the tag for the relay to draw on a card.
+   * A store without a key omits it, and nothing changes for the six that ship today.
+   */
+  readonly key?: ProviderKey;
   readonly relay: {
     readonly host: string;
     /**
@@ -93,6 +100,43 @@ export class GenerationRefusal extends Error {}
 const refuse = (message: string): never => {
   throw new GenerationRefusal(message);
 };
+
+/**
+ * PH15: the key disclosure a store declares, checked once, or `""` for a keyless store.
+ *
+ * A keyed store must state whose key signs the request — the relay operator's — because that person's quota becomes every
+ * user's ceiling. The tag is the same fact in a few words, and the relay draws it on every card.
+ */
+function keyDisclosureOf(provider: ProviderFile): string {
+  const key = provider.key;
+  if (!key) return "";
+  if (!KEY_ENV.test(key.env))
+    refuse(`The key's environment name “${key.env}” must look like PIXABAY_API_KEY: upper case, digits and underscores.`);
+  const disclosure = checkText(key.disclosure, "The key disclosure", 120);
+  checkText(key.tag, "The key tag", 40);
+  return disclosure;
+}
+
+/**
+ * The purpose the panel shows for one kind, with the key disclosure appended for a keyed store. The editor's own cap is
+ * 140 (`manifest.ts`, `purpose must be 1–140 characters on one line`), so the pair is measured together.
+ */
+function purposeOf(provider: ProviderFile, kind: ProviderKind, stated: string, disclosure: string): string {
+  const base = checkText(
+    stated,
+    "The service purpose",
+    // The editor's own cap is 140 (`manifest.ts`, `purpose must be 1–140 characters on one line`); this mirrored 200 and
+    // so generated manifests the editor refused. FX08 measured it with `packagePlugin`.
+    140,
+  );
+  if (!disclosure) return base;
+  const purpose = `${base} ${disclosure}`;
+  if (purpose.length > 140)
+    refuse(
+      `The service purpose and the key disclosure are ${purpose.length} characters together; the editor allows 140 on one line. Shorten one of them.`,
+    );
+  return purpose;
+}
 
 const PLUGIN_ID = /^[a-z][a-z0-9-]*(?:\.[a-z0-9-]+)+$/;
 const WORD = /^[a-z][a-z0-9-]*$/;
@@ -174,9 +218,13 @@ function buildService(provider: ProviderFile, kind: ProviderKind) {
       query: "q",
       page: { param: "page", size: PROVIDER_LIMITS.pageSize },
       resultPath: "assets",
-      fields: { id: "id", title: "title", subtitle: "subtitle", image: "image", tags: "tags" },
+      // PH09/U11: a card may carry its own scale; a store that publishes none simply never fills the field.
+      fields: { id: "id", title: "title", subtitle: "subtitle", image: "image", tags: "tags", tileUnits: "tileUnits" },
     },
-    detail: { path: paths.detail, fields: { id: "id", title: "title", subtitle: "subtitle", image: "image", tags: "tags" } },
+    detail: {
+      path: paths.detail,
+      fields: { id: "id", title: "title", subtitle: "subtitle", image: "image", tags: "tags", tileUnits: "tileUnits" },
+    },
     download: {
       // FX14: two declared sizes mean the panel offers a selector, so the path has to carry the choice; one size stays
       // exactly today's single request. PH10: an archive store fetches its zip from the relay's own route instead.
@@ -187,7 +235,7 @@ function buildService(provider: ProviderFile, kind: ProviderKind) {
         : sizes.length > 1
           ? `${paths.download}?size={size}`
           : paths.download,
-      tileUnits: provider.tileUnits ?? 4,
+      tileUnits: provider.tileUnits === undefined ? 4 : Math.round(provider.tileUnits * 100) / 100,
       ...(sizes.length > 1 ? { sizes } : {}),
       // PH03: one template per declared map, carrying the same `{size}` choice as the colour map when there is one.
       // PH10: an archive carries the maps inside it, so it declares entry fragments rather than templates.
@@ -300,21 +348,29 @@ export function generatePlugin(provider: ProviderFile): GeneratedPlugin {
   if (new Set(sizes.map((entry) => entry.toLowerCase())).size !== sizes.length)
     refuse("Two declared sizes differ only by case, so the selector would offer the same image twice.");
   const sourceLabel = checkText(provider.source?.label, "The source label", PROVIDER_LIMITS.label);
-  if (provider.tileUnits !== undefined && (!Number.isInteger(provider.tileUnits) || provider.tileUnits < 1 || provider.tileUnits > 64))
-    refuse(`tileUnits must be a whole number from 1 to 64, not ${provider.tileUnits}.`);
+  // U11: the descriptor's own scale may be a decimal 0.25–64, so a store whose whole catalogue is one measured size
+  // can say so; a whole number is still valid.
+  if (
+    provider.tileUnits !== undefined &&
+    (!Number.isFinite(provider.tileUnits) || provider.tileUnits < 0.25 || provider.tileUnits > 64)
+  )
+    refuse(`tileUnits must be a number from 0.25 to 64, not ${provider.tileUnits}.`);
 
+  // PH15: a keyed store states whose key signs the request, in two places the editor already draws — the service purpose
+  // (the consent screen) and a card tag. The disclosure is a sentence, so it eats into the 140-character purpose cap; that
+  // is checked here rather than discovered at install.
+  const disclosure = keyDisclosureOf(provider);
   const manifest = buildManifest(
     provider,
     kinds.map((kind, index) => ({
       id: relayPaths(kind).slot,
       host: hosts[index]!,
       label: checkText(provider.relay.label ?? provider.label, "The service label", PROVIDER_LIMITS.label),
-      purpose: checkText(
+      purpose: purposeOf(
+        provider,
+        kind,
         provider.relay.purposes?.[kind] ?? provider.relay.purpose ?? `Search ${provider.label} and fetch what you choose to import.`,
-        "The service purpose",
-        // The editor's own cap is 140 (`manifest.ts`, `purpose must be 1–140 characters on one line`); this mirrored
-        // 200 and so generated manifests the editor refused. FX08 measured it with `packagePlugin`.
-        140,
+        disclosure,
       ),
     })),
   );

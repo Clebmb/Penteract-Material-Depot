@@ -1,0 +1,38 @@
+{
+  "id": "morematerials.pexels",
+  "label": "Pexels Photos",
+  "homepage": "https://www.pexels.com",
+  "licence": {
+    "id": "Pexels-License",
+    "url": "https://www.pexels.com/license/",
+    "credit": "Photos from Pexels (pexels.com), Pexels License. Photo by the photographer named on each card.",
+    "tag": "Pexels · License"
+  },
+  "source": {
+    "label": "Pexels"
+  },
+  "kinds": ["material"],
+  "key": {
+    "env": "PEXELS_API_KEY",
+    "disclosure": "Searches use the relay operator's free Pexels key.",
+    "tag": "operator's key"
+  },
+  "relay": {
+    "host": "pexels-materials.penteract.example",
+    "label": "Pexels Photos",
+    "purpose": "Import one Pexels photo as a flat texture; it has no normal or roughness map."
+  },
+  "panels": {
+    "material": {
+      "title": "Pexels photos",
+      "search": {
+        "label": "Search photos",
+        "placeholder": "concrete, gravel, wood grain…"
+      }
+    }
+  },
+  "actions": {
+    "material": ["importMaterial", "applyMaterial"]
+  },
+  "tileUnits": 4
+}

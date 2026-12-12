@@ -1,0 +1,38 @@
+{
+  "id": "morematerials.pixabay",
+  "label": "Pixabay Photos",
+  "homepage": "https://pixabay.com",
+  "licence": {
+    "id": "Pixabay-Content-License",
+    "url": "https://pixabay.com/service/license-summary/",
+    "credit": "Photos from Pixabay (pixabay.com), Pixabay Content License.",
+    "tag": "Pixabay · Content License"
+  },
+  "source": {
+    "label": "Pixabay"
+  },
+  "kinds": ["material"],
+  "key": {
+    "env": "PIXABAY_API_KEY",
+    "disclosure": "Searches use the relay operator's free Pixabay key.",
+    "tag": "operator's key"
+  },
+  "relay": {
+    "host": "pixabay-materials.penteract.example",
+    "label": "Pixabay Photos",
+    "purpose": "Import one Pixabay photo as a flat texture; it has no normal or roughness map."
+  },
+  "panels": {
+    "material": {
+      "title": "Pixabay photos",
+      "search": {
+        "label": "Search photos",
+        "placeholder": "concrete, gravel, wood grain…"
+      }
+    }
+  },
+  "actions": {
+    "material": ["importMaterial", "applyMaterial"]
+  },
+  "tileUnits": 4
+}

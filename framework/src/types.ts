@@ -7,8 +7,14 @@
 
 export type ProviderKind = "material" | "sky";
 
-/** The fields a panel can draw. A card may not carry anything else — `src/plugins/services.ts` accepts no more. */
-export const CARD_FIELDS = ["id", "title", "subtitle", "image", "tags", "detailUrl"] as const;
+/**
+ * The fields a panel can draw. A card may not carry anything else — `src/plugins/services.ts` accepts no more.
+ *
+ * U11/PH09: `tileUnits` is the card's own scale, in world units per texture repeat. A store that publishes a physical
+ * size (ambientCG's `dimensionX`) fills it; every other card leaves it out and the descriptor's single value stays in
+ * force, exactly as before.
+ */
+export const CARD_FIELDS = ["id", "title", "subtitle", "image", "tags", "detailUrl", "tileUnits"] as const;
 export type CardField = (typeof CARD_FIELDS)[number];
 
 /** The editor's closed action vocabulary. */
@@ -74,6 +80,8 @@ export interface ProviderCard {
   readonly image?: string;
   readonly tags?: readonly string[];
   readonly detailUrl?: string;
+  /** U11/PH09: the store's measured size as a decimal 0.25–64; absent means the descriptor's own value. */
+  readonly tileUnits?: number;
 }
 
 export type ImageFormat = "png" | "jpeg" | "webp";
@@ -140,6 +148,11 @@ export interface ProviderAdapter {
   readonly label: string;
   readonly homepage: string;
   readonly licence: ProviderLicence;
+  /**
+   * PH15: present only on a store whose key lives in the relay. The relay draws it on every card beside the credit, so a
+   * person can see whose quota a search spends; a keyless store never has one.
+   */
+  readonly keyTag?: string;
   readonly limits: ProviderLimits;
   readonly kinds: readonly ProviderKind[];
   /** Neutral id → this store's values. Empty when the store cannot filter. */

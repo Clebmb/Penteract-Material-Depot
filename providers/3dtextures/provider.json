@@ -1,0 +1,71 @@
+{
+  "id": "morematerials.3dtextures",
+  "label": "3DTextures.me Materials",
+  "homepage": "https://3dtextures.me",
+  "licence": {
+    "id": "CC0-1.0",
+    "url": "https://3dtextures.me/about/",
+    "credit": "Textures from 3DTextures.me (3dtextures.me), CC0 1.0.",
+    "tag": "3DTextures.me · CC0 1.0"
+  },
+  "source": {
+    "label": "3DTextures.me"
+  },
+  "kinds": ["material"],
+  "materialMaps": ["normalMap", "roughnessMap", "aoMap"],
+  "facets": {
+    "category": [
+      { "neutral": "metal", "value": "metal" },
+      { "neutral": "ceramic", "value": "tiles" },
+      { "neutral": "concrete", "value": "wall" },
+      { "neutral": "textiles", "value": "fabric" },
+      { "neutral": "wood", "value": "wood" },
+      { "neutral": "stone", "value": "stone" },
+      { "neutral": "ground", "value": "floor" },
+      { "neutral": "ground", "value": "ground" },
+      { "neutral": "stone", "value": "rocks" },
+      { "neutral": "concrete", "value": "concrete" },
+      { "neutral": "bricks", "value": "brick" },
+      { "neutral": "other", "value": "sci-fi" }
+    ]
+  },
+  "relay": {
+    "host": "3dtextures-materials.penteract.example",
+    "label": "3DTextures.me Materials",
+    "purpose": "Search 3DTextures.me's CC0 textures and import a whole PBR set — colour, normal, roughness and AO — from the post's own files."
+  },
+  "panels": {
+    "material": {
+      "title": "3DTextures.me textures",
+      "search": {
+        "label": "Search textures",
+        "placeholder": "wood, tiles, metal…"
+      },
+      "filters": [
+        {
+          "id": "category",
+          "label": "Category",
+          "param": "category",
+          "choices": [
+            { "value": "metal", "label": "Metal" },
+            { "value": "tiles", "label": "Tiles" },
+            { "value": "wall", "label": "Wall" },
+            { "value": "fabric", "label": "Fabric" },
+            { "value": "wood", "label": "Wood" },
+            { "value": "stone", "label": "Stone" },
+            { "value": "floor", "label": "Floor" },
+            { "value": "ground", "label": "Ground" },
+            { "value": "rocks", "label": "Rocks" },
+            { "value": "concrete", "label": "Concrete" },
+            { "value": "brick", "label": "Brick" },
+            { "value": "sci-fi", "label": "Sci-fi" }
+          ]
+        }
+      ]
+    }
+  },
+  "actions": {
+    "material": ["importMaterial", "applyMaterial"]
+  },
+  "tileUnits": 4
+}

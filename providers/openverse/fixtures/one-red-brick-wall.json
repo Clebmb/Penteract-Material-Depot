@@ -1,0 +1,48 @@
+{
+  "id": "f1baf089-4ea2-46cb-9373-26e75e829fe2",
+  "title": "Red brick wall",
+  "indexed_on": "2019-04-26T21:16:57.107359Z",
+  "foreign_landing_url": "https://www.flickr.com/photos/65798313@N06/6186285060",
+  "url": "https://live.staticflickr.com/6173/6186285060_048f4af0af_b.jpg",
+  "creator": "Picdrome Public Domain Pictures",
+  "creator_url": "https://www.flickr.com/photos/65798313@N06",
+  "license": "cc0",
+  "license_version": "1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "provider": "flickr",
+  "source": "flickr",
+  "category": null,
+  "filesize": null,
+  "filetype": null,
+  "tags": [
+    {
+      "name": "brick",
+      "accuracy": null,
+      "unstable__provider": "flickr"
+    },
+    {
+      "name": "red",
+      "accuracy": null,
+      "unstable__provider": "flickr"
+    },
+    {
+      "name": "texture",
+      "accuracy": null,
+      "unstable__provider": "flickr"
+    },
+    {
+      "name": "wall",
+      "accuracy": null,
+      "unstable__provider": "flickr"
+    }
+  ],
+  "attribution": "\"Red brick wall\" by Picdrome Public Domain Pictures is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/.",
+  "fields_matched": [],
+  "mature": false,
+  "height": 683,
+  "width": 1024,
+  "thumbnail": "https://api.openverse.org/v1/images/f1baf089-4ea2-46cb-9373-26e75e829fe2/thumb/",
+  "detail_url": "https://api.openverse.org/v1/images/f1baf089-4ea2-46cb-9373-26e75e829fe2/",
+  "related_url": "https://api.openverse.org/v1/images/f1baf089-4ea2-46cb-9373-26e75e829fe2/related/",
+  "unstable__sensitivity": []
+}

@@ -1,0 +1,50 @@
+{
+  "_note": "DOCUMENTED SHAPE, NOT A MEASURED ANSWER. No Pexels key can be had: pexels.com/api says 'New API key issuance is currently paused and cannot be requested.' The fields follow the store's own documentation (https://www.pexels.com/api/documentation/, read 2026-12-12): photos[] with id, width, height, url, photographer, alt, src.{original,large2x,large,medium,small,portrait,landscape,tiny}, plus page, per_page and total_results. Replace this file with a real answer on the day a key is set; live.test.ts is the tripwire.",
+  "page": 1,
+  "per_page": 24,
+  "total_results": 8000,
+  "photos": [
+    {
+      "id": 2880507,
+      "width": 4000,
+      "height": 6000,
+      "url": "https://www.pexels.com/photo/brown-wooden-surface-2880507/",
+      "photographer": "Lisa from Pexels",
+      "photographer_url": "https://www.pexels.com/@lisa",
+      "photographer_id": 201442,
+      "avg_color": "#7E7A73",
+      "alt": "Brown wooden surface",
+      "src": {
+        "original": "https://images.pexels.com/photos/2880507/pexels-photo-2880507.jpeg",
+        "large2x": "https://images.pexels.com/photos/2880507/pexels-photo-2880507.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=1880",
+        "large": "https://images.pexels.com/photos/2880507/pexels-photo-2880507.jpeg?auto=compress&cs=tinysrgb&h=940",
+        "medium": "https://images.pexels.com/photos/2880507/pexels-photo-2880507.jpeg?auto=compress&cs=tinysrgb&h=350",
+        "small": "https://images.pexels.com/photos/2880507/pexels-photo-2880507.jpeg?auto=compress&cs=tinysrgb&h=130",
+        "portrait": "https://images.pexels.com/photos/2880507/pexels-photo-2880507.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=1200&w=800",
+        "landscape": "https://images.pexels.com/photos/2880507/pexels-photo-2880507.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=627&w=1200",
+        "tiny": "https://images.pexels.com/photos/2880507/pexels-photo-2880507.jpeg?auto=compress&cs=tinysrgb&dpr=1&fit=crop&h=200&w=280"
+      }
+    },
+    {
+      "id": 1571468,
+      "width": 5760,
+      "height": 3840,
+      "url": "https://www.pexels.com/photo/grey-concrete-wall-1571468/",
+      "photographer": "Alex Andrews",
+      "photographer_url": "https://www.pexels.com/@alexandrews",
+      "photographer_id": 30497,
+      "avg_color": "#8A8A8A",
+      "alt": "Grey concrete wall",
+      "src": {
+        "original": "https://images.pexels.com/photos/1571468/pexels-photo-1571468.jpeg",
+        "large2x": "https://images.pexels.com/photos/1571468/pexels-photo-1571468.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=1880",
+        "large": "https://images.pexels.com/photos/1571468/pexels-photo-1571468.jpeg?auto=compress&cs=tinysrgb&h=940",
+        "medium": "https://images.pexels.com/photos/1571468/pexels-photo-1571468.jpeg?auto=compress&cs=tinysrgb&h=350",
+        "small": "https://images.pexels.com/photos/1571468/pexels-photo-1571468.jpeg?auto=compress&cs=tinysrgb&h=130",
+        "portrait": "https://images.pexels.com/photos/1571468/pexels-photo-1571468.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=1200&w=800",
+        "landscape": "https://images.pexels.com/photos/1571468/pexels-photo-1571468.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=627&w=1200",
+        "tiny": "https://images.pexels.com/photos/1571468/pexels-photo-1571468.jpeg?auto=compress&cs=tinysrgb&dpr=1&fit=crop&h=200&w=280"
+      }
+    }
+  ]
+}

@@ -42,5 +42,5 @@ colour, normal, roughness and AO from **one** request, each proved as an image a
 cd .plugins/AmbientCG
 npx vitest run --root . providers/texturecan/adapter.test.ts     # 8 tests, fixtures recorded 2026-12-03
 npx vitest run --root . providers/texturecan/live.test.ts        # skipped unless TEXTURECAN_LIVE=1
-npm run chain                                                    # packs all three archives and installs one
+npm run chain                                                    # packs every archive and installs one
 ```

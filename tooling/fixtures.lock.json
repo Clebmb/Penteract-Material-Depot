@@ -1,7 +1,7 @@
 {
   "version": 1,
   "files": {
-    "catalogue/material.json": "5b835c8c9a7398584ef7652d74daaf5122b947f8fec57dede410d70db13cfddd",
+    "catalogue/material.json": "b580ea44ac258f9d7e644bd018c5dd2212bfeebe12f62e8a6a854db51a835e3e",
     "catalogue/sky.json": "7a04295d39319411d4d3f8b9af35cfcc7e6b21a8c495a39a30ab22d65ed2862b",
     "providers/polyhaven/fixtures/TRANSPORT.md": "35b34326660637e2a32a596d90f4c85cbb91a7049a44ec963c9364653c30ef57",
     "providers/polyhaven/LICENCE.md": "dc29bc346750c1c15c4176465c3f32c9aef1c17863854efb9ac75f9a5a349302",

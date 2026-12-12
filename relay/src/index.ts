@@ -1,8 +1,9 @@
 /**
  * FX07 — the deployed service: one Worker, one host name per slot, no per-query logging.
  *
- * The catalogue is bundled rather than fetched: both files together are **124,078 B gzipped** (FX06's build), so a cold
- * start carries the whole snapshot without a second request and without a KV binding. Images and detail are answered
+ * The catalogue is bundled rather than fetched: both files together are **146,542 B gzipped** (the 2026-12-09 build, after
+ * the measured tile sizes were added), so a cold start carries the whole snapshot without a second request and without a
+ * KV binding. Images and detail are answered
  * live from the store, because a preview is one thumbnail and an import should never be served from a stale snapshot.
  *
  * Two host names, one Worker: the editor binds a panel to one declared host (CAPABILITIES F11) and the relay keys its
@@ -32,8 +33,16 @@ export interface Env {
   readonly PER_MINUTE?: string;
 }
 
-/** The store's adapter with its search answered from the snapshot instead of the API. */
+/**
+ * The store's adapter with its search answered from the snapshot instead of the API.
+ *
+ * PH09: search and detail must agree about the scale. The snapshot holds the measured `tileUnits`, but the store's v3
+ * detail answer carries no physical size at all, and the panel opens the detail card before it imports — so a detail
+ * that dropped the field would silently send every ambientCG import back to the descriptor's 4. The detail here stays
+ * live for title, tags and the rest, and takes `tileUnits` from the same catalogue row the card came from.
+ */
 function providerFor(seed: Seed, kind: "material" | "sky"): ProviderAdapter {
+  const byId = new Map(seed.assets.map((record) => [record.id, record]));
   const records: SnapshotRecord[] = seed.assets.map((record) => ({
     id: record.id,
     title: record.title,
@@ -45,7 +54,17 @@ function providerFor(seed: Seed, kind: "material" | "sky"): ProviderAdapter {
     raw: recordToRaw(record, kind),
   }));
   const search = createSnapshotSearch(records);
-  return { ...ambientcg, async search(input) { return search(input); } };
+  return {
+    ...ambientcg,
+    async search(input) {
+      return search(input);
+    },
+    async detail(id) {
+      const raw = await ambientcg.detail(id);
+      const units = byId.get(id)?.tileUnits;
+      return units === undefined ? raw : { ...raw, tileUnits: units };
+    },
+  };
 }
 
 let built: { readonly key: string; readonly relay: Relay } | null = null;
