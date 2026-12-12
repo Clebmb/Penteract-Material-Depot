@@ -377,6 +377,129 @@ packed-map channel order is known; no timing was taken, so nothing here says wha
 - **texture.ninja** is genuinely CC0, but its textures are not seamless and the editor tiles every material 4× by default,
   so it would ship visible seams. Deferred for quality, not licence.
 
+**F45 — ambientCG publishes a physical size, and the editor's whole-number `tileUnits` could not hold it (measured 2026-12-08; fixed 2026-12-09, F46).**
+The long-standing note in F28/U9 said neither store publishes a size, so a per-asset tile would be invented. That is now
+half wrong. **ambientCG's** v2 rows carry `dimensionX`/`dimensionY` in **centimetres** by default — no `include` needed —
+and where a size is published it matches the asset page's “Dimensions” line: `Carpet016` 170 = “ca. 1.7 m × 1.7 m”, `Tiles105`
+100 = “ca. 1 m × 1 m”, `RoofingTiles014A` 290 = “ca. 2.9 m × 2.9 m”, `Asphalt022` 185 = “ca. 1.85 m × 1.85 m”. A value of 0
+means the store publishes none: **526 of 2,062** material rows carry a size. Its v3 rows — the ones the adapter pages for
+search — carry no dimension at all (F46). **Poly Haven** publishes none either: its `dimensions` is pixels (`[2000,2000]`
+against `max_resolution` `[8192,8192]`).
+
+What stops a per-asset scale is the editor's **format**: `tileUnits` must be a whole number 1–64 in four places — descriptor
+validation (`src/plugins/services.ts:70`, `:652–667`), the material store's reader (`src/editor/material-store.ts:169`, `:307`)
+and the import (`src/plugins/actions.ts:601`). 1.7 m cannot be written down. Rounding was rejected: +18% on the common 1.7 m
+asset is a scale nobody measured, which is the failure PH09 exists to prevent. **The fix is narrow and backward compatible:**
+accept a fractional `tileUnits` (0.25–64, two decimals); whole numbers stay valid, so no stored material and no existing
+descriptor changes meaning. **U11 shipped 2026-12-09 and PH09 closed with it** (F46): ambientCG's card now carries
+`dimensionX / 100`, a `Carpet016` import stored 1.7, and a store that publishes no size keeps the descriptor's value.
+
+**F46 — U11 shipped: `tileUnits` is a decimal, and ambientCG's measured size paints at its real scale (2026-12-09).**
+One field wide and backward compatible: a tile size is a number **0.25–64 with two decimals**, and every whole number keeps
+its exact meaning. The rule lives in one place, `src/world/tile-units.ts` (`isTileUnits`, `roundTileUnits`, `readTileUnits`),
+and every gate calls it: a service descriptor and a card's own value (`src/plugins/services.ts`), a stored import read from
+storage (`src/editor/material-store.ts`), the palette definition (`src/editor/user-materials.ts`), a world material and its
+override (`src/world/material-asset.ts`), the inspector and upload inputs, and the remembered upload preset. The renderer
+already divided by the value, so nothing downstream changed. In the depot, `tileUnitsOf` (`providers/ambientcg/adapter.ts`)
+turns `dimensionX` centimetres into metres, `rawOf`/`cardOf` carry it, the generator writes `search.fields.tileUnits` into
+every service descriptor, and the catalogue builder records it. **Evidence:** editor typecheck 0, **68 focused tests**, and
+`plugin-asset-scale.spec.ts` **1 passed, 49.6 s** (`SCALE_EVIDENCE brick=4 plank=2 carpet=1.7 sizes=1k,2k huge=refused-8MB
+rows=3`) — the carpet is stored at 1.7, not rounded to 2; depot typecheck 0 and **157 passed | 17 skipped**. **Limits:** v3's rows carry no physical
+size at all (measured 2026-12-09), so the builder adds one cached pass over v2's `full_json` list: of 2,062 material rows,
+**526** publish a non-zero size and **517** fall inside 0.25–64 m (the 9 under 25 cm are left out, never clamped). Both
+snapshots were rebuilt on 2026-12-09, `catalogue:diff` showed 517 assets differ in `tileUnits`, and the lock was accepted
+with `fixture-digests.mjs --update`. The relay merges the catalogue's scale into its **live detail** answer
+(`relay/src/index.ts`), because the store's v3 detail has none and the panel opens detail before importing; search and
+detail both answer `Carpet016` at 1.7 over HTTP. Every descriptor now maps the field, so all seven archives grew by 64 B
+(ambientCG **11,346 B**) and `archives.lock.json` was accepted after the digest check. The full chain then passed 4 of 4
+steps in 56 s, installing that archive in the real editor. A browser test then imported `Carpet016` through that archive, the real snapshot and
+the relay's search → detail: `CARPET_SCALE name=Carpet 016 tileUnits=1.7` (**3 passed, 3.1 min** for the file, which also
+keeps `Bricks113A` at 4 — it publishes no size — and eight refusal sentences). Poly Haven still publishes no physical size, and “ca.” is the store's own word, so the
+number is the store's, not a survey.
+
+**F47 — Pexels is built on the keyed model, and a missing key is a sentence (measured 2026-12-12, PH18).** The store's
+code is complete: `providers/pexels/adapter.ts` reads `/v1/search` and `/v1/photos/{id}` with the key in an `Authorization`
+header, serves `src.large2x` and draws the 350 px `src.medium`, and credits the photographer on every card;
+`providers/pexels/relay.ts` reads `PEXELS_API_KEY` once and answers **503** with “Pexels needs a free API key and this relay
+was started without one: set PEXELS_API_KEY on the relay and search again. Nothing was sent, so no quota was spent.” —
+proved by `relay.test.ts` for search, detail and health, with no request made. 30 tests pass (5 live tests skip without a
+key). The archive is **7,967 B**, 6 entries. **What is not measured:** any real answer from Pexels, because no key can be
+issued; `fixtures/search-concrete.json` says so in its own `_note`, and `live.test.ts` turns each documented field into a
+measured one on the first key.
+
+**F44 — Pexels allows exactly what this depot does, and cannot issue a key (read 2026-12-08, PH18).** Pexels is the mirror image
+of Unsplash (F43). No hotlinking rule applies, the Terms of Service §6 (2026-10-20) even call credit optional — “You do not
+need to credit Pexels or the contributor of Content when you use it, but it is certainly appreciated” — and the help centre
+**asks for the cache** a relay would keep: “Implement your own cache of responses from the Pexels API… 24 hours is a good
+amount of time to cache responses for.” The API guidelines still ask for a link and “Photo by John Doe on Pexels”, which a
+card can carry. So the bytes-and-cache shape is allowed, not tolerated. **The store is parked, not refused:** `pexels.com/api`
+says twice, “New API key issuance is currently paused and cannot be requested.” Without a key the one import cannot be
+measured, and an unmeasured import is not a tick. A person who already holds a key can close it; the other route is Pexels'
+own email for plug-ins. **Limit:** every Pexels claim here is quoted from documentation, since nothing could be measured.
+
+**F43 — Unsplash is refused for its image rule, not for its key (read 2026-12-08, PH19).** The depot's key model would have
+passed: the API Guidelines say “Your application's `Access Key` and `Secret Key` must remain confidential. This may require
+using a proxy if accessing the API client-side.”, and the Usage Guidelines ask for “a proxy that signs requests on behalf of
+your users”. The image is the wall:
+
+- **Technical guideline 1:** “All API uses must use the hotlinked image URLs returned by the API under the `photo.urls`
+  properties. This applies to all uses of the image and not just search results.”
+- **API Terms §6:** “you must directly use or embed the related image URLs returned by the API in your Developer Apps
+  (generally referred to as “hotlinking”) … Failure to do any of the foregoing in this Section 6 will constitute a material
+  breach of these API Terms.”
+
+An import in this editor is a copy: the relay fetches the bytes, the editor writes them into the project, and the material is
+drawn from that file with no reference to `images.unsplash.com`. A card image fetched through the relay is a URL that is not
+the store's, which the same sentence covers. A compliant row would have to embed the returned URL directly and refuse to
+import — a shelf whose one button cannot work, which is the Blendkit problem (F41) with better photographs. **Refused.**
+A browse-only shape is not built: one shelf, one action. The refusal is a reading of published terms, not a verdict from
+Unsplash, and a different shape could be asked about later.
+
+**F42 — a shelf asks at most eight stores, and the ninth is named rather than lost (built 2026-12-08, PH21).** One search is one
+request per store, so a ninth store is a ninth request on every page turn. The cap sits in the editor's federated broker
+(`FEDERATION_LIMITS.maxSources`), not in a plugin, because that is where the requests are made. The first eight rows are asked
+in shelf order; each store past them keeps its rail row with the label **not asked**, one sentence naming every skipped store,
+and **Ask only <store>** to search it alone. A plain count would have been cheaper and worse: a store that quietly stops
+answering looks broken. The default four — ambientCG, Poly Haven, 3DTextures.me, TextureCan — are chosen by declared filter
+values, not by taste, and a fifth or sixth store still fits. **Limits:** nobody has timed a nine-store shelf, because the ninth
+store is never asked; and this was proved by unit tests and typecheck, not by eye on a nine-store shelf.
+
+**F41 — four more candidate stores are refused, and three of them fail before licence even matters (measured again 2026-12-08, PH20).** PH20 was written on a 2026-12-05 sketch; every claim below was re-probed today, and two of the four came out sharper than the sketch said.
+
+- **Blendkit** — `api.blendkit.com`. The search works: `GET /api/v1/search?q=brick&limit=2` answers **301** to the same
+  path with a trailing slash, then **200** `application/json`, `count: 10000`, and **15 results for `limit=2`** — the
+  `limit` is ignored and the page weighs **255,714 B**. The rows are rich: `displayName`, `tags`, `license`, and four sizes of
+  thumbnail (plus WebP variants), so cards would be easy. The import is not: one asset's own record carries exactly **two**
+  files, `fileType: "blend"` and `fileType: "thumbnail"` — the payload is a Blender scene, not image maps, and its licence
+  is `royalty_free`, not CC0. **Refused: a card without an import is a tease, and the editor imports images.**
+- **textures.com** — `GET /api` answers **404** `text/html`, **44,294 B** of a Next.js app shell, not an API. The library is a
+  subscription, so even a working endpoint would be behind an account per person. **Refused.**
+- **OpenGameArt** — `GET /api/v1/assets` answers **404** `text/html`, **34,295 B**. There is no JSON API to read, and the
+  40,000+ textures are CC0, CC-BY, CC-BY-SA and GPL mixed, so a single badge could not be honest. **Refused.**
+- **Sketchfab** — `GET /v3/models/{id}/download` answers **401** `application/json` **58 B**: `{"detail":"Authentication credentials were not provided."}` — an end-user OAuth flow, which is model (b) plus a token dance this plan does not
+  own. Its downloadable models also publish `archives` of `glb`, `gltf`, `source` and `usdz`: meshes, not maps. **Refused.**
+
+**Verdict for all four: no adapter starts against a refused store**, and nothing in `providers/` names any of them. A refusal
+is a snapshot: re-probe before refusing the same store again later. Named in the README's refusal list, so nobody re-adds one
+believing “CC0” or “it has an API” was the whole story.
+
+**F40 — a key travels in the relay, and a keyed store must say whose key it is (decided 2026-12-08, PH15).** Three of the
+nine admissible stores are free but keyed — Pixabay (`400 “Invalid or missing API key”` without one), Pexels (`401`),
+Unsplash (`401 “OAuth error: The access token is invalid”`). The editor cannot carry a key: a service descriptor refuses
+`headers` and `credentials` **by name** (`src/plugins/services.ts:213`, `:218`, sentence at `:244` — “the editor always sends
+one GET with no body, headers, credentials or referrer”), `fetcher.ts:392` says the same and `:607`–`:608` send
+`credentials: "omit"` and `referrerPolicy: "no-referrer"`, and `manifest.settings` reaches `ctx.plugin.settings` only — not a
+fetch.
+**Model (a), chosen: the relay holds the key.** One environment read, in `framework/src/keys.ts` (`readApiKey`); a missing key
+is a sentence naming the variable, thrown once at construction so no quota is spent on a request that cannot work; and the
+store discloses the arrangement twice — a `disclosure` sentence appended to the service purpose the consent screen shows, and
+a `tag` the relay draws on every card. **The cost:** the operator's free quota is every user's ceiling.
+**Model (b), not built: a per-user key.** It needs three editor features this plan does not own — a *declared secret
+setting*, a *declared header* (or a documented query-only key), and a way to keep the value out of the URL, the log and the
+error text. **Upstream ask**, recorded here and dated: if the editor ever declares a secret setting that reaches a fetch, (b)
+becomes the better model and PH17–PH19 should move to it; until then, shipping them on (a) is the only honest shape, and a
+store must not be relayed on someone else's key without saying so.
+
 **F39 — a CC0 texture store can be carried, but its sets are not all the same size (measured 2026-12-03).** TextureCan
 (650 textures, CC0 1.0) is the first store this depot carries whose set is one zip, and three measurements shaped the
 provider: its **search is the store's own** (`/search/{q}/{page}/`, 20 rows, three pages for `brick`), its **categories are

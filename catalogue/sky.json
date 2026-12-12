@@ -1,7 +1,7 @@
 {
   "provider": "ambientcg",
   "kind": "sky",
-  "generatedAt": "2026-12-01T18:41:36.684Z",
+  "generatedAt": "2026-12-09T20:26:38.769Z",
   "source": {
     "api": "https://ambientcg.com/api/v3/assets",
     "type": "hdri",

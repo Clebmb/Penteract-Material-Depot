@@ -251,14 +251,15 @@ Rules the reader enforces:
 - A service descriptor's keys are `id`, `service`, `search`, `detail?`, `download?`. `search` is
   `{ path, query?, page?: { param, size }, resultPath, fields }`; `path` starts with `/` and may contain `{query}`
   and `{page}`; `detail.path` and `download.path` may contain `{id}`. `page.size` is a budget of at most 24.
-- `fields` may name only **`id`, `title`, `subtitle`, `image`, `tags`, `detailUrl`** — `id` and `title` are
-  required. There is **no category or licence field**: put the category in `subtitle` and the licence in `tags`
+- `fields` may name only **`id`, `title`, `subtitle`, `image`, `tags`, `detailUrl`, `tileUnits`** — `id` and `title` are
+  required. `tileUnits` is a card's own scale, so a store that publishes a physical size can say so per asset. There is **no category or licence field**: put the category in `subtitle` and the licence in `tags`
   (for example `CC0-1.0`), or the detail line silently loses it.
 - `image` and `detailUrl` must be absolute `https` URLs on a host the manifest declared. ambientCG's own page is
   **not** declared, so either omit `detailUrl` or serve an asset page from your relay; do not declare
   `ambientcg.com` just to satisfy a link.
 - `download.path` is the only place import bytes come from, and it must answer with an image. `tileUnits` is a
-  whole number 1–64 (4 when omitted).
+  number 0.25–64 with two decimals (4 when omitted); a card's `fields.tileUnits` wins over it, so a brick and a plank
+  can paint at their real scales.
 - A filter's `param` is a query parameter the **server** must honour, and `search.query` names the text parameter.
   The renderer asks for one page at a time and shows **More results** when the descriptor declares `search.page`
   (shipped in PL13.05), so a store may promise paging.
@@ -322,8 +323,8 @@ search once, under that plugin's own consent, host and 30/min budget, and fuses 
 fusion (`1/(60+rank)`), streaming partial results and routing detail/import to the card's owning plugin (U6/U7).
 Your plugin contributes a panel, a slot with a `source` label/icon, and neutral facet mappings; it never sees another
 store's query or bytes, and it must not try to reproduce the merged view itself. A result's size (`{size}`) and
-per-asset `tileUnits` (U9) are 0.4.0 polish: until they exist, one image size and one tile scale per service, stated
-as a limit.
+per-asset `tileUnits` (U9/U11) shipped on 2026-12-09: a descriptor may declare sizes, and a card or descriptor may carry
+a decimal 0.25–64, so a store need not paint every asset at one scale.
 
 ---
 

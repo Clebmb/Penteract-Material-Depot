@@ -920,8 +920,9 @@ is blocked; what is missing is on the plugin side. Measured with file:line:
 | --- | --- | --- | --- |
 | U8 — imports carry a store category | yes | `src/app/PluginPanel.tsx:304–305,396–410` passes the slot's `sourceLabel`; `src/editor/material-store.ts:105,162` keeps any category and falls back to `Imported`; `MaterialBrowser.tsx:73–76` builds its category list from the live registry | nothing — verified 2026-12-02 with both real stores (see the bullet's evidence) |
 | U9 — import size | yes | `PluginServiceDownload.sizes` + `{size}` in `buildServiceDownloadPath` (`src/plugins/services.ts:768–800`), selector in both panels | **used 2026-12-02**: Poly Haven declares `["1K", "2K"]` because `/files/<id>` lists each file's size, so a 2K over the storable 2,999,982 B is refused by name before a byte is fetched and the ones that fit import (church_bricks_02 at 2048×2048, 2,772,609 B). ambientCG declares `1K` only: its download entries carry the ZIP size, not the JPEG member's, so it cannot refuse before downloading. See F30 |
-| U9 — per-asset scale | yes | `PluginServiceCard.tileUnits` wins over the service's (`src/plugins/actions.ts:419`), multi-select path included | **no data**: neither store's API publishes a physical size (`ambientCG`'s `include` list has no dimension field; Poly Haven's `/assets` rows carry none). A per-asset `tileUnits` here would be invented, so that bullet stays open with this finding rather than guessed |
+| U9 — per-asset scale | yes | `PluginServiceCard.tileUnits` wins over the service's (`src/plugins/actions.ts:419`), multi-select path included | **wrong premise, corrected 2026-12-08 (F45)**: ambientCG **does** publish a size — every search row carries `dimensionX`/`dimensionY` in centimetres, and six of six match the site's “ca. X m” line (`Carpet016` 170 = 1.7 m). Poly Haven publishes none (`dimensions` is pixels). What blocks it is the **format**: `tileUnits` must be a whole number 1–64 (`services.ts:70,652–667`, `material-store.ts:169,307`, `actions.ts:601`), so 1.7 m cannot be written down; rounding was rejected as invented. The fix is a fractional `tileUnits` (0.25–64, backward compatible) |
 | U10 — multi-select | yes | `src/app/PluginPanel.tsx:90–91,368–433,650` (`Import selected (n)`, per-item refusals, one row per import) | nothing in the descriptor; the **federated** grid has no selection yet, which is editor work, not a plugin's |
+| U11 — fractional tile units | **yes, 2026-12-09** | `tileUnits` is a decimal 0.25–64 with two places in every gate: one helper set in `src/world/tile-units.ts`; the descriptor and a card's own value in `src/plugins/services.ts`; the stored-import readers in `src/editor/material-store.ts`; the palette in `src/editor/user-materials.ts`; the inspector and upload inputs; the preset; and a world material or override in `src/world/material-asset.ts`. The renderer already divided by it (`src/renderer/materials.ts:753–769`) | **closed (F45, PH09)**: a whole number keeps its exact meaning, so no stored material, saved world or descriptor changes. ambientCG's card now carries `dimensionX / 100` (`providers/ambientcg/adapter.ts` `tileUnitsOf`), the generator maps `search.fields.tileUnits`, and a store that publishes no size leaves the field out and keeps its descriptor value. Both committed snapshots were rebuilt on 2026-12-09 (517 materials carry a scale) and a snapshot answer maps `Carpet016` → 1.7; a live v3 search still carries none, so the relay's snapshot is what the panel reads, its detail merges the same number into the live answer, and all seven archives were rebuilt with the field mapped (ambientCG 11,346 B), and a browser test installs that archive and imports `Carpet016` at **1.7** through the real snapshot and relay (`CARPET_SCALE`) |
 
 - [x] Palette grouping: imported materials land under their store's category (U8), not one `Imported` pile; existing
       imports unchanged; `Imported` stays the fallback. **Done 2026-12-02** — `AMBIENTCG_FX14_GROUPING
@@ -946,14 +947,12 @@ is blocked; what is missing is on the plugin side. Measured with file:line:
       the member — it would have to offer an option that fails after a download. Measured (2026-12-02): 2K colour maps
       2,232,340 B (`Bricks002`), 2,923,476 B (`Rock002`), 3,404,543 B (`Bricks001`), 4,541,508 B (`Fabric002`),
       7,180,458 B (`PaintedWood001`), 7,599,267 B (`PaintedWood002`); 2 of 6 fit. F30 carries the rest.
-- [ ] Per-asset scale: a result's `tileUnits` paints at its real scale (U9); a 4-unit brick and a 2-unit wood sit
-      correctly side by side; a descriptor without it behaves as today.
-      *Stated 0.4.0 gap — FX14 closed with it 2026-12-02.* The editor side is ready and tested (`U9 — per-asset scale`
-      row in §6: a card's `tileUnits` wins over the service's, multi-select path included), but **neither store publishes
-      a physical size** (F28): ambientCG's `include` list has no dimension field and Poly Haven's `/assets` rows carry
-      none. A number per asset would therefore be invented, and a wrong tile scale is worse than the service default it
-      would replace. It becomes satisfiable when a store publishes dimensions, or when a person can set the scale once per
-      card and the palette remembers it — a product decision, not a measurement.
+- [x] Per-asset scale: a result's `tileUnits` paints at its real scale (U9); a 4-unit brick and a 2-unit wood sit
+      correctly side by side; a descriptor without it behaves as today. **Done 2026-12-09** — U11 made `tileUnits` a
+      decimal 0.25–64 and ambientCG's card now carries `dimensionX / 100`, so `Carpet016` paints at 1.7 (the site's
+      “ca. 1.7 m”). A browser import through the real panel stored **1.7**, `SCALE_EVIDENCE brick=4 plank=2 carpet=1.7`
+      `sizes=1k,2k huge=refused-8MB rows=3`, and a card without the field still uses the descriptor's 4 (a row with no
+      size, or one below 0.25 m, carries none).
 - [x] Multi-select: select several cards → **Import selected** (U10), per-item refusals named, palette rows appear
       once, undo per import, no partial writes. **Done 2026-12-02** — every importable card carries a tick, the bar
       reads `Import selected (n)`, and the fused grid imports each ticked card from the store that answered it:
@@ -1204,22 +1203,33 @@ in an editor; no unsupported claim remains.
 
 ## 7. Stores, licences and what the framework can accept
 
-Measured/read 2026-11-30; re-check in FX01 and again before each adapter (a store's terms can change).
+Measured/read 2026-11-30; re-measured **2026-12-05** for the store survey in
+[POLYHAVEN-ROADMAP.md](POLYHAVEN-ROADMAP.md) §3b–§3c; re-check again before each adapter (a store's terms can change).
 
 | Store | Materials | Skies | Licence | Access observed | Verdict |
 | --- | --- | --- | --- | --- | --- |
 | **ambientCG** | yes (materials, atlases, decals, plain textures; `totalResults` 2,891 across types in an indexed API answer) | yes (>130 HDRIs; 1K–16K ZIPs) | **CC0 1.0** | API v3 JSON, **no CORS**; CDN CORS-open, serves **ZIP** | **first adapter** (FX06) — relay required |
 | **Poly Haven** | yes | yes (HDRI API lists a `tonemapped` image) | **CC0** | `api.polyhaven.com` JSON; CORS **unmeasured** | **second adapter** (FX12) if the probe passes |
-| **CGBookcase** | 582 textures | no | **CC0 1.0** | website; no API documented on its pages at this check | adapter **blocked** on an agreed access route |
+| **CGBookcase** | 582 textures | no | **CC0 1.0** | **keyless JSON catalogue**: `…/api/textures` (200, 231,380 B, 582 records, 21 categories, per-set `files` list); the set is a zip at `cgbookcase-volume.b-cdn.net/t/…` behind a **`Referer: https://www.cgbookcase.com/`** gate (no referer → 403) | **shipped** (PH12): `BirchBark01_1K.zip` 2,866,756 B, 5 deflated maps, relay-only, packed by `npm run chain` at 96,981 B |
 | **ShareTextures** | 1,600+ textures, 250+ models | no | **“Custom CC0”**: no redistribution on other sites or **in plugins**, no hotlinking, no automated downloads | website | **not admissible** without written permission — record it, do not re-host |
-| **3DTextures.me** | 1,300+ sets | no | **CC0** | website; no API; one download per texture | adapter **blocked** on access, licence is fine |
+| **3DTextures.me** | 1,508 posts | no | **CC0** | **keyless WordPress REST** (`/wp-json/wp/v2/posts`, `X-WP-Total: 1508`) **and** a keyless public **Drive folder** per post, listed by `embeddedfolderview` and read one file per map; `…/button-download-2/` is the button image's attachment page, not a download (301 to the post) | **shipped** (PH13): `Wood_Base_Walnut_001` colour 1,107,324 B + normal + roughness + AO, one request per map, packed by `npm run chain` at 22,429 B |
+| **Openverse** | photo textures (CC0 filter) | no | per image, `license=cc0` filter | `api.openverse.org/v1/images` **200 JSON, CORS `*`**, anon 100/min burst + 1,000/day, `page_size` over **20** a 401; the full file is on the contributing site | **shipped** (PH16): one photo per import, relay only for the bytes, packed by `npm run chain` at 10,930 B |
+| **Pixabay** | photo textures | no | Pixabay Content License | `?key=` search; **400** “Invalid or missing API key” without one | admissible **behind the key model** (PH17) |
+| **Pexels** | photo textures | no | Pexels License — **hotlinking not required, and a response cache is asked for** | `api.pexels.com` **401** without a key, and `pexels.com/api` says “New API key issuance is currently paused and cannot be requested.” | **built** (PH18, 2026-12-12): adapter, relay, package and 30 tests; archive **7,967 B**; keyless relay answers 503 with a sentence; one import unmeasured because the key door is shut |
+| **Unsplash** | photo textures | no | Unsplash License + API attribution, **hotlink-only** | `api.unsplash.com` **401** without a key; Guidelines §1 + API Terms §6 require hotlinked URLs for every use | **refused** (PH19): an import is a copy, and the terms call that a material breach |
+| **Blendkit** | 3,254 “brick” materials in one query | yes (HDRIs) | Royalty Free / CC0 | `api/v1/search` 200 keyless, but `files[].fileType` is `blend` only | **refused**: no image bytes for the editor |
+| **textures.com** | largest commercial library | no | subscription | `/api` **404**; no free public API | **refused**: not free |
+| **OpenGameArt** | 40,595 textures | no | mixed CC0/CC-BY/CC-BY-SA/GPL | `/api/v1/assets` **404**, HTML listing only | **refused**: licence mix, no API |
+| **Sketchfab** | models, not materials | no | per model | Download API needs **end-user OAuth**, returns glTF | out of scope |
 | **Lazytetures** | unverified | unverified | unverified | unverified | establish URL, licence and access before calling it a target |
 
 **What this table means for the framework.** A store is not “a URL to scrape”. Each one enters through the FX02
 checklist: licence permits the access, an API or written permission exists, the transport works, a rate limit is
-respected, and the credit fits in the panel's `tags`/`subtitle` (there is no licence field on a material). Three of
-the six named stores cannot be served today for access or licence reasons; saying so in the README is part of the
-product, not a footnote.
+respected, and the credit fits in the panel's `tags`/`subtitle` (there is no licence field on a material). Four of
+the thirteen rows are refused outright (ShareTextures, Blendkit, textures.com, OpenGameArt) and one is out of scope
+(Sketchfab); saying so in the README is part of the product, not a footnote. A **keyed** store adds one more gate:
+the editor sends no headers (`src/plugins/services.ts:244`), so the key lives in the relay or in a settings field the
+fetcher cannot yet read — that decision is PH15 in [POLYHAVEN-ROADMAP.md](POLYHAVEN-ROADMAP.md) §3c.
 
 ---
 

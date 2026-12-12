@@ -14,7 +14,8 @@
       "title": "title",
       "subtitle": "subtitle",
       "image": "image",
-      "tags": "tags"
+      "tags": "tags",
+      "tileUnits": "tileUnits"
     }
   },
   "detail": {
@@ -24,20 +25,12 @@
       "title": "title",
       "subtitle": "subtitle",
       "image": "image",
-      "tags": "tags"
+      "tags": "tags",
+      "tileUnits": "tileUnits"
     }
   },
   "download": {
-    "path": "/v1/assets/{id}/material.jpg?size={size}",
-    "tileUnits": 4,
-    "sizes": [
-      "1K",
-      "2K"
-    ],
-    "maps": {
-      "normalMap": "/v1/assets/{id}/map/normalMap?size={size}",
-      "roughnessMap": "/v1/assets/{id}/map/roughnessMap?size={size}",
-      "aoMap": "/v1/assets/{id}/map/aoMap?size={size}"
-    }
+    "path": "/v1/assets/{id}/material.jpg",
+    "tileUnits": 4
   }
 }

@@ -1,14 +1,14 @@
 {
   "format": "penteract-plugin",
   "manifestVersion": 2,
-  "id": "morematerials.polyhaven",
-  "name": "Poly Haven Materials",
+  "id": "morematerials.pexels",
+  "name": "Pexels Photos",
   "version": "0.2.0",
-  "summary": "Search Poly Haven Materials inside Penteract and use what you pick.",
+  "summary": "Search Pexels Photos inside Penteract and use what you pick.",
   "author": {
-    "name": "Poly Haven Materials"
+    "name": "Pexels Photos"
   },
-  "license": "CC0-1.0",
+  "license": "Pexels-License",
   "icon": "icons/icon.png",
   "tags": [
     "ui",
@@ -17,9 +17,9 @@
   "services": [
     {
       "id": "materials",
-      "host": "polyhaven-materials.fixture-plugins.com",
-      "label": "Poly Haven Materials",
-      "purpose": "Search Poly Haven's CC0 textures and fetch the colour map you choose. No account and no tracking."
+      "host": "pexels-materials.fixture-plugins.com",
+      "label": "Pexels Photos",
+      "purpose": "Import one Pexels photo as a flat texture; it has no normal or roughness map. Searches use the relay operator's free Pexels key."
     }
   ],
   "contributes": {

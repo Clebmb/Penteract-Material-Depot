@@ -90,20 +90,66 @@ that day's catalogue". A search still asks the store for its own totals; the pag
 tone-mapped JPEG, so there is no HDR decode, no environment-lighting probe and no parallax. The panel says so on the
 consent screen before the host is allowed.
 
-## Two stores, one framework
+## Six stores ship, a seventh packs, one framework
 
 | Store | Plugin id | Kinds | Where |
 | --- | --- | --- | --- |
 | ambientCG | `morematerials.ambientcg` | materials and skyboxes | `providers/ambientcg/` |
 | Poly Haven | `morematerials.polyhaven` | materials only — no Poly Haven sky fits the editor | `providers/polyhaven/` |
+| TextureCan | `morematerials.texturecan` | materials, a whole PBR set per import | `providers/texturecan/` |
+| cgbookcase | `morematerials.cgbookcase` | materials, a whole PBR set per import, behind a referer-gated archive | `providers/cgbookcase/` |
+| 3DTextures.me | `morematerials.3dtextures` | materials, a whole PBR set per import from the post's Drive folder — one request per map | `providers/3dtextures/` |
+| Openverse | `morematerials.openverse` | photos, CC0 only, one flat image per import and no maps | `providers/openverse/` |
+| Pixabay | `morematerials.pixabay` | photos, one flat image per import, **needs a key in the relay** — the archive builds, the import is not yet measured | `providers/pixabay/` |
 
 Each is an adapter plus a `provider.json`; the full comparison is [docs/ADAPTERS.md](docs/ADAPTERS.md). Poly Haven is the
 proof that the framework is not ambientCG-shaped: FX12 added it inside `providers/polyhaven/`, and the two changes it
 forced elsewhere are leaks it exposed, both recorded in the roadmap — the packer moved to `framework/tooling/pack.ts` (a
 second store would otherwise copy it), and `panelContributions` in `src/plugins/host.ts` now reads `all("panels")`,
 because both stores name their panel “materials” and the winner-takes-all lookup hid the first store's button.
+TextureCan is the proof of the other half: it ships a set as **one archive**, and the only addition it needed outside its
+own folder was one additive contract field (`materialArchive` → `download.archive`), measured in
+[docs/ADAPTERS.md](docs/ADAPTERS.md). cgbookcase is the fourth and the cheapest so far: the same archive shape, no new
+contract field, and the one thing peculiar to it — the volume host answers only `Referer: https://www.cgbookcase.com/` —
+lives in its adapter, because the relay is what sends it. 3DTextures.me is the fifth and the first with **no archive at
+all**: a post links a public Google Drive folder, so a set is one file per map (colour, normal, roughness, AO) and the
+plugin uses PH03's `materialMaps` path, which the editor already understood. Openverse is the sixth and the first photo
+library: CC0 only, one flat image per import, no maps and no size choice — and the first where the search could be called
+directly, because the API is CORS-open, yet the file still travels through the relay because it lives on the contributing
+site.
 
-With both installed, **All sources** in the materials shelf asks each store once and fuses the answers into one grid
+**A shelf asks at most eight stores.** One search is one request per store, so eight is eight requests per page turn (ROADMAP
+§9). The editor's broker enforces the cap: the first eight rows of the shelf are asked, and every installed store past them
+stays on the shelf with the label **not asked** and one sentence naming it, plus **Ask only <store>** to search it alone.
+Nothing is dropped without a word.
+
+**The default four.** Install these first: **ambientCG**, **Poly Haven**, **3DTextures.me** and **TextureCan**. They declare
+the most filter values (29, 14, 12 and 11), and filters are what make **All sources** narrowable. cgbookcase ties at 11 and
+is the runner-up; Openverse declares no filter. A fifth or sixth store still fits under the cap of eight.
+
+**Stores this plan refused, and why** — each checked on 2026-12-08 and quoted in [docs/CAPABILITIES.md](docs/CAPABILITIES.md) F41 and F43:
+
+- **Blendkit** — the search works (200 JSON, 10,000 “brick” hits, big thumbnails) but one asset's files are a `.blend` and a
+  thumbnail. A card with no import is a tease, and its licence is `royalty_free`, not CC0.
+- **textures.com** — `/api` is a **404** HTML page, and the library is a subscription.
+- **OpenGameArt** — `/api/v1/assets` is a **404** HTML page, and 40,000+ assets mix CC0, CC-BY, CC-BY-SA and GPL.
+- **Sketchfab** — the download endpoint wants end-user OAuth (`401 {"detail":"Authentication credentials were not provided."}`)
+  and serves `glb`/`gltf` archives, not image maps.
+- **Unsplash** — a free key, and the key would be fine: the guidelines say to use a proxy. The images are not. Technical
+  guideline 1 says “All API uses must use the hotlinked image URLs returned by the API”, and API Terms §6 calls a failure to
+  do so “a material breach”. An import is a copy stored in the project, so this store cannot be carried.
+
+ShareTextures and FreePBR were refused before these, for their terms (F37). No code in `providers/` names any of the six.
+
+Two more stores this survey found — Pixabay and Pexels — want a free API key, and the editor cannot send one. So **the relay holds the key** (PH15): it reads `env.<STORE>_API_KEY` in one place, refuses with a sentence that names
+the variable instead of the store's own 401, and the store says whose key and whose quota on the consent screen and on each
+card. A per-user key needs an editor feature that does not exist yet, and that ask is F40 in
+[docs/CAPABILITIES.md](docs/CAPABILITIES.md). **Both keyed stores are built this way:** Pixabay (PH17) and Pexels (PH18) each
+pack an archive, and a relay without its key answers **503** with a sentence naming the variable and sends nothing. Their rules
+allow exactly this shape — no hotlinking rule, and the cache is asked for — but no Pixabay key exists in this project and
+`pexels.com/api` says “New API key issuance is currently paused and cannot be requested.”, so neither import is measured.
+
+With two or more installed, **All sources** in the materials shelf asks each store once and fuses the answers into one grid
 (reciprocal rank fusion, `1/(60 + rank)`, with a page-1 seat for every store that answered). Each card is badged with the
 store that answered it, the rail carries that store's own count and the scope's total, and a shared category —
 `bricks`, which is ambientCG's `Bricks` and Poly Haven's `brick-block` — is translated back into each store's own
@@ -116,10 +162,12 @@ the chosen value is asked without it and the rail says so in one sentence rather
 **Install.** Build the archive with the two commands in [Layout](#layout) (§*the archive is built by the editor's own
 packager*), then in Penteract: **Plugins → Discover → Add Plugin via Archive** and choose the `.penteract-plugin.zip`. The
 sheet lists every web address the plugin asks for, with the purpose sentence, and says nothing is fetched until a host is
-allowed. Install the second store the same way.
+allowed. Install each further store the same way.
 
 **Approve.** **Plugins → Installed → Configure** on each plugin, then **Allow** beside each host: `ambientcg-materials.*`
-and `ambientcg-skyboxes.*` for ambientCG, `polyhaven-materials.*` for Poly Haven. Approval is per plugin and per host, in
+and `ambientcg-skyboxes.*` for ambientCG, `polyhaven-materials.*` for Poly Haven, `texturecan-materials.*` for TextureCan,
+`cgbookcase-materials.*` for cgbookcase, `3dtextures-materials.*` for 3DTextures.me, `openverse-materials.*` for
+Openverse. Approval is per plugin and per host, in
 this browser only, and revoking one leaves the other alone. Nothing is fetched by installing.
 
 **Use.** **Materials → Get More Materials** opens the shelf: a row per store, or **All sources** for the fused grid. A
@@ -181,7 +229,7 @@ The archive is built by the editor's own packager, so the thing that is tested i
 cd .plugins/AmbientCG
 npx esbuild providers/ambientcg/package.ts --bundle --platform=node --format=esm --outfile=.cache/build/package.mjs
 node .cache/build/package.mjs --host <materials-host> --sky-host <skies-host>
-node tooling/archive-digests.mjs   # compare both archives against tooling/archives.lock.json
+node tooling/archive-digests.mjs   # compare every packed archive against tooling/archives.lock.json
 ```
 
 ## Tests

@@ -69,7 +69,7 @@ two kinds, `createRelay` keys its providers **by hostname**: each host answers `
 `/v1/assets/{id}/material.jpg` (or `sky.jpg`) and `/v1/health` for exactly one kind, and `search` carries `kind`. A
 path-keyed relay would have served materials to the skyboxes panel.
 
-**FX07 made it a service.** The Worker bundles both catalogues (135 KB gzipped, no KV), answers `search` from the
+**FX07 made it a service.** The Worker bundles both catalogues (159 KB gzipped on 2026-12-09, no KV), answers `search` from the
 snapshot and everything else live, caps a client at the editor's own **30 a minute** with a `retry-after`, reuses an
 answer for five minutes (`x-relay-cache: hit`), serves a **256 px card preview** so a grid is 2–3 MB instead of 34 MB,
 and publishes counters on `/health` — requests, searches, details, images, refusals, rate limits, cache hits — and no

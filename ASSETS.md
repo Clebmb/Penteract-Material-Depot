@@ -56,8 +56,9 @@ next store says no.
 
 - No store images, atlases, HDRIs or ZIPs — not in the source tree, not in the built archive, not in `catalogue/`.
 - No store logos used as this project's identity: both icons are drawn in code (`providers/*/icon.ts`).
-- The catalogue snapshots (`catalogue/material.json`, `catalogue/sky.json`) hold ids, names, categories and tags — the
-  store's own index of its own assets, refreshed by the build, not asset bytes.
+- The catalogue snapshots (`catalogue/material.json`, `catalogue/sky.json`) hold ids, names, categories, tags and the
+  measured tile size where the store publishes one — the store's own index of its own assets, refreshed by the build, not
+  asset bytes.
 
 ## Re-verification
 

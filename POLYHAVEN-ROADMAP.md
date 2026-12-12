@@ -1,6 +1,13 @@
 # Poly Haven: what "fully implement" still means
 
-**Created:** 2026-12-03. **Status:** **PH01 done** (2026-12-03); PH02–PH09 planned, none started.
+**Created:** 2026-12-03. **Status:** **PH01–PH16, PH20 and PH21 done**, **PH19 refused for its terms** (all on 2026-12-08);
+**PH17 is built but open** (it needs a real Pixabay key to close), **PH18 parked** (its terms pass, but Pexels has paused new
+API keys — PH07 is blocked on a deployment). **Six stores
+ship and a seventh packs**: ambientCG, Poly Haven, TextureCan, cgbookcase, 3DTextures.me, Openverse — and Pixabay, whose
+archive is built and whose import is not yet measured. §3b was re-measured
+2026-12-05 and now names **six further libraries** — two with keyless catalogues, one keyless *and* CORS-open, three on a
+free API key — beside four measured refusals. PH13 measured 2026-12-08 what PH12's audit had only guessed: 3DTextures.me
+ships no zip at all, so it is a **map store** and the fifth shipped store.
 **Read with:** [ROADMAP.md](ROADMAP.md) (the 16/16 store plan), [docs/CAPABILITIES.md](docs/CAPABILITIES.md) (findings
 F1–F35), [providers/polyhaven/README.md](providers/polyhaven/README.md).
 
@@ -82,7 +89,7 @@ What that means for the work, stated rather than assumed:
 ## 2. Tasks
 
 Ordering is a dependency chain, not a menu: PH01 records the numbers, PH02–PH04 are the one real feature, PH05 is a
-decision that can close as a refusal, PH06–PH08 finish the store, PH09 is blocked on other people's data.
+decision that can close as a refusal, PH06–PH08 finish the store, and PH09 closed through U11's fractional `tileUnits`.
 
 ### PH01 — Put the measurement where the project keeps findings
 
@@ -247,7 +254,10 @@ second surface.
 
 **Goal.** Real hosts instead of `*.penteract.example`.
 **Blocked, honestly.** Needs a Cloudflare account and two real host names, which this environment does not have. Until
-then every browser suite reaches the relay through `relay/dev.mjs`.
+then every browser suite reaches the relay through `relay/dev.mjs`. **The code side is checked:**
+`node tooling/deploy-check.mjs` reads `relay/wrangler.toml` and all eight `provider.json` files, lists the four placeholder
+lines and the eight placeholder hosts, prints the five steps (hosts, `[vars]`, repack with real hosts, `wrangler deploy`,
+`/v1/health`), and exits 1 until no placeholder remains.
 **Acceptance.** `provider.json` hosts are real; the two update fields resolve; the store loads from a public host with
 consent.
 **Depends on.** The user's credentials. **Blocked by.** That only.
@@ -317,11 +327,44 @@ reload with its import intact (`before=3400260 → after=3400260, imports=1`). `
 rules out an app path that clears the library on boot and points at the shelf/consent/stamps keys competing with it; PH08
 still needs the journey's per-key lengths logged across the reload to name the write that gives way.
 
-### PH09 — Per-asset scale *(F28, inherited)*
+### PH09 — Per-asset scale *(F28, inherited)* *(done 2026-12-09)*
 
-**Blocked by data:** neither store publishes a physical size, so a per-asset `tileUnits` would be invented. Revisit if
-a store starts publishing one. `polyhaven.com` shows a "real-world size" on the website but the API's `/assets` rows
-carry none — confirm before closing.
+**The old premise was wrong, and this task said “confirm before closing”.** The note read: neither store publishes a
+physical size, so a per-asset `tileUnits` would be invented. Half right. **Poly Haven publishes none** — its `dimensions`
+field is pixels (`[2000,2000]` for `church_bricks_02`, whose `max_resolution` is `[8192,8192]`), and its asset page carries
+the same pixel pair; the “real-world size” remembered on the website is not there today. **ambientCG publishes one on every
+search row, in centimetres**, keyless and by default (`include` not needed):
+
+| Asset | `dimensionX` | The site says |
+| --- | --- | --- |
+| Carpet016 | 170 | “Dimensions ca. 1.7 m × 1.7 m” |
+| Tiles105 | 100 | “ca. 1 m × 1 m” |
+| RoofingTiles014A | 290 | “ca. 2.9 m × 2.9 m” |
+| Asphalt022 | 185 | “ca. 1.85 m × 1.85 m” |
+| Snow006 | 250 | “ca. 2.5 m × 2.5 m” |
+| Fence008A | 190 | “ca. 1.9 m × 1.9 m” |
+
+Six assets, six matches: the API's number is the site's number in centimetres. So this store is a data source, and the note
+that said otherwise is corrected here (and in ROADMAP.md's U9 row).
+
+**The blocker was the editor's format, and it is gone (2026-12-09).** `tileUnits` was a **whole number from 1 to 64** in
+every gate; U11 made it a **decimal 0.25–64 with two places** (`src/world/tile-units.ts` and the descriptor, the stored
+readers, the palette, the inputs and a world material). A whole number keeps its exact meaning, so no stored material,
+saved world or descriptor changes. Rounding was **rejected, not adopted**: nearest-whole turns 1.7 into 2 (+18%) and 2.9
+into 3 (+3%), a scale nobody measured.
+
+**Shipped in this depot, same day:** `tileUnitsOf` (`providers/ambientcg/adapter.ts`) divides `dimensionX` by 100 and keeps
+two decimals; `rawOf` and `cardOf` carry it; `framework/src/types.ts` adds it to the card contract; the generator maps
+`search.fields.tileUnits` in every service descriptor; and `recordOf` keeps it in the catalogue snapshot, which was rebuilt
+on 2026-12-09 (517 materials carry a scale) and answers `Carpet016` at **1.7**. The relay merges the same number into its
+live detail answer, so a card keeps its scale when it is opened, and every archive was rebuilt with the field mapped
+(ambientCG 11,346 B). A browser test installs that archive and imports `Carpet016` through the real snapshot and relay:
+`CARPET_SCALE name=Carpet 016 tileUnits=1.7`. Measured:
+`Carpet016` 170 → **1.7**, `Tiles105` 100 → **1**, a row with no size → no card value (the descriptor's 4 stays), and
+20 cm → no card value instead of a clamp. A browser import through the real panel stored **1.7**, not 2. Evidence in
+`docs/EVIDENCE.md` §PH09/U11.
+
+**Depends on.** PH02 (the import path that reads a card's `tileUnits`). **No longer blocked by** the editor's format.
 
 ---
 
@@ -332,32 +375,62 @@ PH01 ──> PH02 ──> PH03 ──> PH04 ──> PH08
           │
           └────> PH06 ──────────────┘
 PH05 (independent decision)
-PH07 (blocked: credentials)      PH09 (blocked: no data)
+PH07 (blocked: credentials)      PH09 (done 2026-12-09)
 ```
 
 The honest critical path is **PH02**: everything visible in the panel is downstream of the editor agreeing to store a
 second image per import. The rest is adapter plumbing and copy.
 
-## 3b. More stores — measured, 2026-12-03
+## 3b. More stores — measured 2026-12-03, re-measured 2026-12-05
 
-Asked after PH08 shipped: which other material libraries can this plugin carry? Every row below was probed from this machine
-(`curl`, notes in §PH10–PH14), not recalled. The short answer is that **the two live stores are the only two that serve
-single images**; every other candidate publishes a **zip** or hides the link behind a script, so a third store needs one
-new capability before it needs an adapter.
+Asked after PH08 shipped, and re-asked after MP12.01 closed (2026-12-05): which other free libraries can this depot carry,
+**including the ones that want a free API key**? Every row below was probed from this machine (`curl`, notes in
+§PH10–PH21), not recalled. Two answers changed at this survey: **cgbookcase and 3DTextures.me both do publish keyless
+catalogues** (the earlier rows said they had none, which was wrong — the catalogue was on an API nobody had tried), and
+**Openverse is the first candidate that needs neither a relay nor a key**, because it answers with
+`access-control-allow-origin: *`.
 
 | Store | Licence | Sets | Key / account | What one GET actually returns |
 | --- | --- | --- | --- | --- |
 | ambientCG | CC0 1.0 | 2,000+ | none | shipped in 0.2.0 |
 | Poly Haven | CC0 1.0 | 850+ textures | none (free API) | shipped in 0.2.0 |
 | **TextureCan** | CC0 1.0 | 650+ | none | **zip**, directly: `/downloads/{slug}/{slug}_{size}_{token}.zip` → 200 `application/zip`; `paper_0037` 1K = **634,565 B**, 10 entries (`color`, `roughness`, `metallic`, `ao`, `height`, `normal_opengl`, `normal_directx`, preview, two txt) |
-| **cgbookcase** | CC0 1.0 | 582 | none | per-map PNGs under `cgbookcase.b-cdn.net/textures/thumbnails/{Id}_1K/{Id}_1K_{BaseColor,Normal,Roughness,AO,Height}.png`; the full download is a zip behind `/textures/thanks?t=…zip`, whose page (5,323 B) contains **no file URL** — scripted |
-| **3DTextures.me** | CC0 | 1,300+ | none | listing `/?s=`; a post page (123,764 B) exposes **3 static images and no download/zip link** — scripted |
+| **cgbookcase** | CC0 1.0 | **582** | none | **keyless JSON catalogue** at `…/api/textures` (200, **231,380 B**, 21 categories, each record lists its own `files`); the set is a **referer-gated** zip at `cgbookcase-volume.b-cdn.net/t/…` — `BirchBark01_1K.zip` **2,866,756 B**, 5 deflated maps, 512×1024 — **PH12, shipped** |
+| **3DTextures.me** | CC0 | 1,508 posts | none | **keyless WordPress REST** `/wp-json/wp/v2/posts` (200, `X-WP-Total: 1508`, **497,349 B** for 24 posts with their content) **and** a keyless public **Drive folder** per post (`embeddedfolderview` → 5,458–7,992 B naming every map), one PNG/JPEG file per map — **PH13, shipped** |
 | ~~ShareTextures~~ | “custom CC0” | 1,700+ | none | **refused**: terms forbid automated downloading, hotlinking, and redistribution “in plugins or collections” — a browser plugin is all three |
 | ~~FreePBR~~ | custom, non-commercial | 610 | none | **refused**: free for games only, and the author asks the file sets not be redistributed from elsewhere |
+| **Openverse** | CC0 filter (`license=cc0`) | 240 per query (a cap) | **none** (anonymous quota) | **200 JSON, `access-control-allow-origin: *`**; `url`, `width`, `height`, `filesize`, `thumbnail`, `attribution` per hit; anon **100/min burst, 1,000/day**; `page_size` over **20** is a 401; the full file is on the contributing site, so the import still needs the relay — **PH16, shipped** |
+| **Pixabay** | Pixabay Content License | photo library | **free key** | `400 “Invalid or missing API key”` without one; documented `?key=` search returning `largeImageURL`/`user`/`tags` — **PH17** |
+| **Pexels** | Pexels License | photo library | **free key — paused** | **terms pass** (no hotlink rule; a response cache is *asked for*), but `pexels.com/api` now says “New API key issuance is currently paused and cannot be requested.” — **PH18 parked** |
+| ~~Unsplash~~ | Unsplash License (+ API attribution) | photo library | **free key** | **refused**: Guidelines §1 and API Terms §6 require hotlinking for **every** use of the image; an import stores bytes in the project and draws them with no `images.unsplash.com` reference — a material breach, not a caching risk — **PH19** |
+| ~~Blendkit~~ | Royalty Free / CC0 | 3,254 “brick” materials in one query | none for search | **refused**: the API answers 200 keyless, but `files[].fileType` is **`blend`** — 3D materials with no image maps the editor could import |
+| ~~textures.com~~ | subscription | largest commercial library | **paid** | **refused**: `/api` is a 404 HTML page; no free public API |
+| ~~OpenGameArt~~ | mixed CC0 / CC-BY / CC-BY-SA / GPL | 40,595 textures | none | **refused**: `/api/v1/assets` 404 and a CC0-only shelf cannot carry the licence mix |
+| ~~Sketchfab~~ | per model | 1M+ models | OAuth per end user | **out of scope**: the Download API needs the person to sign in and returns glTF, not maps |
 | ~~texture.ninja~~ | CC0 | — | none | deferred: **not seamless**; the editor tiles every material 4× by default |
 
 **The capability `src/core/zip.ts` already gives us:** `readZip` (with `ZipLimits`) is what the plugin packager uses
 (`src/plugins/package.ts:494`), so an archive import reuses it and adds no dependency.
+
+## 3c. A key is not a settings field yet (measured 2026-12-05)
+
+Pixabay, Pexels and Unsplash all want a **free API key**, and the honest first question is not "which key" but "how does
+it travel". Measured in the editor: `src/plugins/services.ts:213` and `:218` refuse `headers` and `credentials` in a
+service descriptor, with the sentence at `:244` — *“the editor always sends one GET with no body, headers, credentials or
+referrer”* — and `src/plugins/fetcher.ts:392` makes the same promise to the user. `manifest.settings` is real and typed
+(PL04.02, `src/plugins/settings.ts`), but it reaches `ctx.plugin.settings` only: **nothing carries a setting into a fetch**.
+
+That leaves two models, and they are not equivalent:
+
+| Model | Where the key lives | Works today | Cost |
+| --- | --- | --- | --- |
+| **a. Relay-held** | the provider's own Worker, `env.<STORE>_API_KEY` | **yes** — the relay already adds a User-Agent and can add one header | every user spends the operator's quota; a keyless install gets a 401 with a sentence |
+| **b. Per-user** | a plugin setting the person types | **no** — needs an editor capability: a declared secret setting, a declared header, and a way to keep it out of logs and URLs | the person brings their own quota; a new upstream ask |
+
+**PH15 decided (a) on 2026-12-08**, and (a) is built: `framework/src/keys.ts` reads `env.<STORE>_API_KEY` in one place and
+the store discloses the arrangement on consent and on every card. A key in a **URL** is not a third model: it is (a) or (b)
+leaking into relay logs, and the privacy sentence in FX02 rules it out. (b) is written down as an upstream ask in
+`docs/CAPABILITIES.md` F40.
 
 ### PH10 — Archives: a store may publish a set as a zip *(done, awaiting a store to use it)*
 
@@ -454,24 +527,483 @@ Regressions checked afterwards: `tests/polyhaven-second-store.spec.ts` **2 passe
 `download.maps`), the four plugin unit files **45 passed**, editor typecheck 0. PH12/PH13 remain blocked on their own
 measurements; PH11 has nothing left open.
 
-### PH12 — cgbookcase (CC0, 582 sets) *(needs a measurement first)*
+### PH12 — cgbookcase (CC0, 582 sets) *(done 2026-12-05: adapter, chain, editor journey)*
 
-**Measured.** Asset ids are `BirchBark01`; 1K per-map **thumbnails** exist at a predictable CDN path, but the full-size
-files and the download itself sit behind `/textures/thanks?…`, a 5,323-byte page with no URL in it (scripted), and
-`…/textures/{Id}_1K/{Id}_1K_BaseColor.png` answers 404.
-**Blocked by.** That scripted step: either a documented endpoint, or the thumbnails are the only legal per-map route — which
-would cap the store at preview resolution and is not worth shipping. Measure before writing an adapter.
+**Measured (2026-12-05) — catalogue.** `https://www.cgbookcase.com/api/textures` answers 200
+`application/octet-stream`, **231,380 B**, **582 records**, each with `id`, `title`, `tags`, `queries`, `releasedate`,
+`resolution`, `categories` (**21**: Tiles 94, Leaves 68, Road 67, Walls 49, Metal 43, Rock 39, Natural Stone 35, Fabric 34,
+Wood 33 …) and `files`, the map list itself: Base_Color 550, Height 552, Roughness 552, Normal 551, AO 383, Metallic 63,
+Opacity 66, variants 8. `resolution` does **not** predict which archives exist (Birch Bark 01 says 6 and serves 1K–6K;
+Manhole Cover 16 says 8 and serves 1K–8K).
 
-### PH13 — 3DTextures.me (CC0, 1,300+ sets) *(needs an audit first)*
+**Measured (2026-12-05) — the archive, which is what this task was waiting for.** The route chunk
+(`_app/immutable/nodes/12.B_lR1wRB.js`, 2,416 B) waits 3.3 s and then clicks an `<a download>` at
+`https://cgbookcase-volume.b-cdn.net/t/{t}`, where `{t}` is the detail page's own `t=` parameter — `{Stem}_{N}K.zip` or
+`{Stem}_MR_{N}K.zip`, with `_MR_` present per texture (`BlackTiles07_MR_4K.zip`, `BirchBark01_4K.zip`) and **never** in the
+entries. The host is **referer-gated**, exactly `https://www.cgbookcase.com/` (no referer → 403, `https://cgbookcase.com/`
+→ 403, `Origin` alone → 403, the preview host's `/t/` and the site's `/t/` → 404). With that one header:
 
-**Measured.** CC0, one-person project, the largest CC0 catalogue after ambientCG; listing works with `/?s=`, but a post page
-carries no download or zip link at all — the maps are injected by script (or a per-post link the static HTML does not show).
-**Blocked by.** The same audit as PH12. If it turns out to be a zip, it lands on PH10 like TextureCan.
+| Archive | Bytes | Cap (8,388,608 B) |
+| --- | --- | --- |
+| `BlackTiles07_MR_1K.zip` | **1,341,831** | fits |
+| `BirchBark01_1K.zip` | **2,866,756** | fits |
+| `BlackTiles07_MR_2K.zip` | **4,367,791** | fits |
+| `ManholeCover16_1K.zip` | **6,430,984** | fits |
+| `Jeans03_MR_1K.zip` | **8,763,846** | **over** |
+| `BirchBark01_2K.zip` | **10,878,462** | **over** |
+| `BirchBark01_4K.zip` | **38,561,895** | **over** |
+
+Two were opened: `BirchBark01_1K.zip` is **5 deflated entries, all 512×1024** (BaseColor 1,574,775;
+Normal 1,574,775; AO/Height/Roughness 525,665 each) and `BlackTiles07_MR_1K.zip` is **5 deflated entries, all 1024×1024
+RGBA** (Roughness 681,905; BaseColor 303,009; Normal 169,522; AO 138,003; Height 70,409). **Sets are not all square**, and
+all entries are deflated — which PH10's `readZipArchive` already reads. Full log:
+[providers/cgbookcase/fixtures/TRANSPORT.md](providers/cgbookcase/fixtures/TRANSPORT.md).
+
+**Verdict: admitted.** The bytes exist, they are CC0, they are one archive per set, and the gate is a **referer, not a
+credential** — the adapter runs in the relay and already sets its own headers (`providers/texturecan/adapter.ts:229`), so no
+framework change is needed. The editor's own fetcher sends none (`src/plugins/fetcher.ts:392`), which is why this store is
+relay-only like the others.
+
+**Steps.** (1) Adapter: `search` over the 582 records by `queries`/`tags`/`title`; `detail(id)` reads
+`/textures/{slug}` for the `t=` value and the size `<select>`; `materialZip(id, size)` swaps the `_{N}K` token and sends
+`Referer: https://www.cgbookcase.com/`. (2) `materialArchive` entries `_BaseColor`, `_Normal`, `_Roughness`, `_AO`,
+`_Height`. (3) Declare `sizes: ["1K","2K"]` and refuse an archive over 8,388,608 B **by name** (F30's rule), because
+Jeans 03 at 1K is 8,763,846 B. (4) Facets from the 21 categories, slugs for the spaced ones.
+**Acceptance.** Search “bark”, open Birch Bark 01, import at 1K, and the row carries colour + normal + roughness + AO from
+**one** request; a set whose `files` list has no `Normal` refuses that box by name instead of importing a guess; and
+Jeans 03 at 1K refuses with its own byte count instead of truncating.
+**Limits.** Two archives of 582 were opened; 3K/6K/8K were probed for existence only; `_MR_` is carried through verbatim
+because its meaning is not established. No published rate limit was found, so the adapter keeps to ≤1 request/s.
+**Depends on.** PH10 (done). **Blocked by.** Nothing — the audit that held this task is closed.
+
+**Substep 1 (done 2026-12-05): the adapter, its tests and its package.** `providers/cgbookcase/` holds `adapter.ts`,
+`entry.ts` (one archive member by fragment, on the framework's own zip reader), `provider.json`, `relay.ts`, `package.ts`, a
+deterministic `icon.ts`, `dev.mjs`, `LICENCE.md`, `README.md`, and two fixtures cut from the store's real answers (six
+catalogue rows; the real `<select>` and anchor of Black Tiles 07). The packer accepted the descriptor with
+`problems=0 warnings=0`, and the generated `services/materials.json` carries
+`/v1/assets/{id}/set.zip?size={size}`, `sizes: ["1K","2K"]` and the four entry fragments. Measured:
+
+```
+$ npm.cmd run typecheck                                     -> 0
+$ npx.cmd vitest run --root . providers/cgbookcase/adapter.test.ts -> 10 passed
+$ npm.cmd test                                              -> 107 passed | 7 skipped (14 files passed | 3 skipped)
+$ CGBOOKCASE_LIVE=1 npx.cmd vitest run --root . providers/cgbookcase/live.test.ts -> 2 passed
+$ node .cache/build/package-cgbookcase.mjs --host cgbookcase-materials.fixture-plugins.com
+  morematerials.cgbookcase-0.2.0.penteract-plugin.zip 96,981 B · files=6 · read ok problems=0 warnings=0
+```
+
+The live tripwire proves the gate from the shipped path: the archive URL answers **403** without the referer and **200**
+with it, and `_BaseColor` begins `89 50 4e 47`.
+
+**Substep 2 (done 2026-12-05): in the release chain.** `tooling/chain.mjs` packs four archives and
+`tooling/archives.lock.json` records all four (`97c…` → 96,981 B `9ac81307cb77…` for this store); `npm run chain` passed
+**4 of 4 steps in 84 s**, install-test included, and the three archives that were already locked kept their digests — which
+is what proves the review's PNG-writer extraction changed no bytes. The review also removed a duplicate `categoryValue`, a
+dead `record` in `detailOf`'s tuple, `provider.json`'s unread `store` block, and two dead branches in `parseDetail` and
+`archiveFor`.
+
+**Substep 3 (done 2026-12-05): the editor journey, in a real browser.** `tests/cgbookcase-plugin.spec.ts` builds the
+package from `provider.json`, spawns the store's relay shim, installs the archive through Discover in a clean profile,
+allows the host, searches, opens a result, ticks the three maps and imports. Passed in 56.3 s:
+
+```
+CGBOOKCASE_SET row=plugin-morematerials.cgbookcase-materials-486 rows=1 albedo=404034 normal=226054
+               roughness=909230 ao=184026 archive=1341831B requests=1
+```
+
+One request for the whole set (`/v1/assets/486/set.zip?size=1K`, 1,341,831 B), four maps stored from it, one new palette
+row, no console error. Two obstacles were measured rather than assumed, and the first was a real editor gap:
+
+1. **The editor's foreign-archive reader refused the store's zips.** `readZipArchive` rejected general-purpose flag bit 3
+   (“is streamed, which is not supported”), and **every** entry of `BlackTiles07_MR_1K.zip` sets it: the local header
+   carries zeros and each entry's size and CRC follow the data in a descriptor. The central directory already carries
+   both, so `src/core/zip.ts` now reads a streamed entry like any other and never consults the descriptor; `readZip` — the
+   editor's own package reader — still refuses the shape, because this editor writes none. Proven by a new test,
+   `tests/plugin-archive-import.test.ts` → “PH12 streamed archives”, and by the eight existing ones beside it (35 passed
+   with `plugin-package` and `plugin-fetcher-service`).
+2. **A 1K set can be too large for the material library.** Birch Bark 01 (512×1024) needs ~5.6 M characters for colour +
+   normal + roughness + AO as data URLs, over the 4,500,000-character budget (`MATERIAL_LIBRARY_STORAGE_CHARS` — the
+   browser's own ceiling, which a plugin's `limits` cannot raise), and the editor refuses it by name. The journey therefore
+   uses Black Tiles 07 (1024×1024, 1.7 M characters), and the provider README states the limit.
+
+**Acceptance:** met, with one substitution. “Search bark, open Birch Bark 01, import at 1K” was the sentence this task was
+written with; the set fits the 8,388,608-byte archive cap but not the editor's library budget, so the browser proof imports
+Black Tiles 07 instead and the refusal for Birch Bark 01 is recorded above. The other two clauses hold as written: a set
+with no `Normal` refuses that box by name (unit test), and an archive over 8,388,608 B refuses with its own byte count
+(unit test, Jeans 03's measured 8,763,846 B).
+**Still not claimed:** 3K/4K are not offered, the spec's host is the fixture host served by the local relay shim (PH07's
+deployment is still blocked on a Cloudflare account and two host names), and the journey needs the store to be up because
+the archive bytes are the store's own.
+
+### PH13 — 3DTextures.me (CC0, 1,508 posts) *(done 2026-12-08: adapter, chain, editor journey)*
+
+**Measured (2026-12-05).** A WordPress site with its REST API **open and keyless**: `/wp-json/wp/v2/posts?per_page=1`
+answers 200 `application/json`, **24,021 B** for one record (`24906`, “Wood Base Walnut 001”, `content.rendered`
+**19,062 B**). The post carries the preview `Material_2005.png` and **one download route** —
+`/…/button-download-2/`, a page, not a file — and older posts link a Google Drive folder instead. So the catalogue is free
+and the bytes are behind a click-through, the same shape as cgbookcase's thanks page.
+**Measured (2026-12-08) — the download route, which is not a button and not a zip.** The sentence above was wrong twice,
+and the probe is what showed it: `…/button-download-2/` is the **attachment page of the button image** (it answers 301 to
+the post itself, `X-Redirect-By: Rank Math`), and every post's real link is a **public Google Drive folder** —
+`drive.google.com/drive/folders/{id}` on current posts, `drive.google.com/open?id={id}` on the 2018-era ones. With no key:
+`GET https://drive.google.com/embeddedfolderview?id={folder}` answers **200 text/html, 5,458–7,992 B**, naming every entry,
+and `GET https://drive.google.com/uc?export=download&id={file}` answers **303** to `drive.usercontent.google.com` and then
+the file: `Wood_Base_Walnut_001_basecolor.png` **1,107,324 B** 1024×1024, `_normal.png` **640,901 B**, `_ambientOcclusion.png`
+**622,813 B**, `_roughness.png` **189,333 B**. **There is no archive anywhere**, so the task's own acceptance sentence
+(“from a single archive request”) cannot hold: one import is one request per map, and the store declares `materialMaps`
+rather than PH10's `materialArchive`.
+
+**The catalogue, measured the same day.** `/wp-json/wp/v2/posts` answers 200 JSON with `X-WP-Total: 1508`; one page of 24
+posts **with their rendered content** is **497,349 B** (the content is where the folder link and the preview live);
+`?search=wood` gives 171 and `?categories=38180` (the `wood` term) gives 184; `/categories?per_page=100` is 3,010 B of 51
+terms. A post's own `categories` field is **empty** — its term ids ride in `tags` — so a card never claims a category.
+
+**The names changed twice**, and all three eras resolve by whole token: `_basecolor` (2020+), `_COLOR` / `_NORM` / `_ROUGH` /
+`_OCC` (2016–2018), and `Material_{NNNN}.png` is the studio render that must never be picked.
+
+**Substep 1 (done 2026-12-08): the adapter, its tests and its package.** `providers/3dtextures/` holds `adapter.ts`,
+`provider.json` (`materialMaps`, 12 category slugs, tag `3DTextures.me · CC0 1.0`), `relay.ts`, `package.ts`, a deterministic
+`icon.ts` (a 3×3 tile grid), `dev.mjs`, `LICENCE.md`, `README.md`, `adapter.test.ts`, `live.test.ts`, and three fixtures cut
+from the store's own answers (two real posts, two real folder listings). The packer accepted it with
+`problems=0 warnings=0`; the generated `services/materials.json` carries `/v1/assets/{id}/material.jpg`, the three
+`map/{channel}` paths and **no** `sizes` (the store publishes one size per post).
+
+```
+$ npm.cmd run typecheck                                                     -> 0
+$ npx.cmd vitest run --root . providers/3dtextures/adapter.test.ts          -> 14 passed
+$ node .cache/build/package-3dtextures.mjs --host 3dtextures-materials.fixture-plugins.com
+  morematerials.3dtextures-0.2.0.penteract-plugin.zip 22,429 B · files=6 · read ok problems=0 warnings=0
+```
+
+**Substep 2 (done 2026-12-08): in the release chain.** `tooling/chain.mjs` packs **five** archives and
+`tooling/archives.lock.json` records all five; `node tooling/chain.mjs` passed **4 of 4 steps in 91 s**, the install-test
+included, and the four archives that were already locked kept their digests. The new archive is
+`morematerials.3dtextures-0.2.0.penteract-plugin.zip` **22,429 B** `84aee5a409f0…`.
+
+**Substep 3 (done 2026-12-08): the editor journey, in a real browser.** `tests/3dtextures-plugin.spec.ts` builds the package
+from `provider.json`, spawns the store's relay shim on 8807, installs it through Discover in a clean profile, allows the
+host, searches “walnut”, opens `Wood Base Walnut 001`, ticks the three maps and imports. Passed in 54.0 s:
+
+```
+THREEDTEXTURES_SET row=plugin-morematerials.3dtextures-materials-24906 rows=1 albedo=1476454 normal=854558
+                   roughness=252466 ao=830442 files=1107324+640901+189333+622813 requests=4
+```
+
+Four requests for the whole set (the colour map and three `map/` paths), four maps stored, one new palette row, no console
+error. The four data URLs are 3,413,920 characters together — **76 % of the 4,500,000-character material-library budget** —
+so one 1024×1024 set of this store nearly fills a plugin's library, and the README states that instead of hiding it.
+
+**Acceptance:** met with one recorded change. “Import one set with its colour and normal map from a single archive
+request” became **four file requests**, because no archive exists; and the credit is on every card (`3DTextures.me · CC0
+1.0`, asserted in the journey). A set missing a map is refused by name (unit test: `stylized-cliff-rock-006` has no AO),
+and a post with no folder is refused by name (`plastic-001-w-speckles-and-fingerprints`).
+**Still not claimed:** the relay is not deployed (PH07 is blocked on a Cloudflare account and two host names, so the spec's
+host is the local shim); the store has no size selector, so no 1K/2K choice is offered; a second set of this size would be
+refused by the library budget; and only 15 posts' folders were opened, so nothing claims every post works.
+**Depends on.** PH10 (not needed in the end — the route is not an archive). **Blocked by.** Nothing.
 
 ### PH14 — Refusals written down *(done here)*
 
 ShareTextures and FreePBR are **refused** with their clauses quoted in [docs/CAPABILITIES.md](docs/CAPABILITIES.md) (F37),
 so nobody adds them later believing "CC0" was the whole story; texture.ninja is deferred for seams rather than licence.
+
+### PH15 — How a key travels *(done 2026-12-08: model (a), one env read, a disclosed key)*
+
+**Goal.** A keyed store becomes admissible without breaking the fetcher's promise that it sends no headers.
+**Measured (2026-12-05).** §3c: `headers` and `credentials` are refused by name in a service descriptor
+(`src/plugins/services.ts:213`, `:218`, sentence at `:244`), `fetcher.ts:392` says the same, and `manifest.settings`
+reaches `ctx.plugin.settings` only. Re-read 2026-12-08: unchanged — `fetcher.ts:607`–`:608` send
+`credentials: "omit"` and `referrerPolicy: "no-referrer"`, so a key cannot ride a panel request.
+
+**Decided 2026-12-08: model (a), the relay holds the key.** It is the only model the editor can carry today, and the one
+that needs no upstream change. Model (b) — a per-user key typed into a plugin setting — needs three editor features this
+plan does not own: a **declared secret setting**, a **declared header** (or a documented query-only key), and a way to keep
+that value out of the URL, the log and the error text. It is written down as an upstream ask in
+`docs/CAPABILITIES.md` F40, and PH17–PH19 ship on (a).
+
+**What (a) costs, said out loud.** The operator's free key is every user's ceiling: Pixabay's 100 requests a minute and
+Pexels's 200 an hour become the shelf's limit, and a deployment that gets popular is a deployment whose key is shared. That
+is why a keyed store must say whose key signs the request, and this task makes that structural instead of a promise.
+
+**Substep 1 (done 2026-12-08): one environment read.** `framework/src/keys.ts` holds `ProviderKey` (`env`, `disclosure`,
+`tag`), `KEY_ENV`, `readApiKey`, `missingKeyRefusal` and `requireApiKey`. `readApiKey` is the **only** function in the depot
+that reads `env` for a key; a store is handed the value by its relay and never looks at the environment itself. A missing
+key is a sentence naming the setting, thrown **once at construction**, so no quota is spent on a request that cannot work:
+
+```
+Pixabay needs a free API key and this relay was started without one: set PIXABAY_API_KEY on the relay and search again.
+Nothing was sent, so no quota was spent.
+```
+
+**Substep 2 (done 2026-12-08): the store says whose key it uses, in two places the editor already draws.**
+`provider.json` gains an optional `key` block; `generate.ts` checks its `env` name against `KEY_ENV`, its `tag` against the
+editor's 40, and appends its `disclosure` to the service purpose — the sentence the consent screen shows before the host is
+allowed — refusing when the pair passes 140 characters. `relay.ts` draws the `tag` on every card beside the credit, so the
+fact survives past the consent screen.
+
+```
+$ npm.cmd run typecheck -> 0
+$ npx.cmd vitest run --root . framework/tests/generate.test.ts framework/tests/keys.test.ts framework/tests/relay.test.ts
+  ✓ generate.test.ts (11 tests)  ✓ keys.test.ts (4 tests)  ✓ relay.test.ts (17 tests)     32 passed
+```
+
+**Acceptance:** met for (a). “One sentence per model” is F40. “One env read” is `readApiKey`, and a test shows a near-miss
+name (`PIXABAY_KEY`, lower case) is not the key. “A keyed store's card that names whose key signs the request” is the
+relay's `keyTag`, tested with a fake keyed adapter: the card carries `Pixabay · Content License` **and** `operator's key`,
+and the key's value appears nowhere in the answer.
+**Still not claimed:** no real keyed store exists yet, so PH17–PH19 still have to prove the round trip with a real key; the
+key is held in the relay's memory and is not redacted from a stack trace if one is logged; and model (b) is not built.
+**Limits.** (a) makes the operator's quota every user's ceiling; (b) is an editor feature this plan does not own.
+**Depends on.** Nothing. **Blocked by.** Nothing. **Decision taken by the agent** on 2026-12-08 because the plan's own rule is
+to choose and continue; PH17–PH19 are now unblocked for design, and a real key is still needed to close them.
+
+### PH16 — Openverse (CC0 filter, keyless, CORS-open) *(done 2026-12-08: adapter, chain, editor journey)*
+
+**Measured (2026-12-05).** `https://api.openverse.org/v1/images/?q=…&license=cc0` answers **200 JSON with
+`access-control-allow-origin: *`**, 240 CC0 results for “seamless texture”, with `url`, `width`, `height`, `filesize`,
+`license`, `license_url`, `attribution`, `thumbnail`, `provider` and `source` per hit; anonymous quota is **100/min burst
+and 1,000/day sustained**, reported in `x-ratelimit-*` headers.
+
+**Measured again 2026-12-08, and three things changed the plan.**
+
+1. **Anonymous `page_size` may not exceed 20.** 24 answers **401** `page_size may not exceed 20 for anonymous requests`;
+   the editor's page is 24, so one panel page is read from **two** API pages and sliced (`sliceFor`). Without that the
+   shelf would skip four photos on every page turn.
+2. **The import still needs the relay, so “start direct” is half wrong.** The search and the card image are on
+   `api.openverse.org` (the `thumbnail` is the store's **own proxy**, `…/v1/images/{id}/thumb/`, 52,253 B), but the full
+   photo is on the contributing site — `live.staticflickr.com` for the brick wall, `upload.wikimedia.org` for the asphalt —
+   and the editor names **one** service host. So the bytes travel through this relay, like the other five stores.
+3. **A photo the store cannot thumbnail says so, twice.** Its proxy answers **424** for a photo it cannot read back, and
+   **406** for the same photo when the request sends `Accept: image/*`. Both are mapped to “no such image”, so the card has
+   no picture instead of a relay fault.
+
+`result_count` was **240 for every non-empty query tried** (“texture”, “brick”, “brick wall”, “wall”) and 0 for a nonsense
+one, which reads as a cap. An **empty query asks the store nothing** and the shelf stays empty: an unfiltered grid would be
+240 random photographs, and in the unfiltered pages read most of them had no thumbnail.
+
+**Substep 1 (done 2026-12-08): the adapter, its tests and its package.** `providers/openverse/` holds `adapter.ts`,
+`provider.json`, `relay.ts`, `package.ts`, a deterministic `icon.ts`, `dev.mjs`, `LICENCE.md`, `README.md`,
+`adapter.test.ts`, `live.test.ts`, and two fixtures cut from the store's own answers (a real “brick wall” page and the
+single record it points at). The packer accepted it with `problems=0 warnings=0`; the descriptor is a plain one-image
+download (`/v1/assets/{id}/material.jpg`) with **no** `sizes`, **no** `download.maps` and **no** filters.
+
+```
+$ npm.cmd run typecheck                                              -> 0
+$ npx.cmd vitest run --root . providers/openverse/adapter.test.ts    -> 14 passed
+$ node .cache/build/package-openverse.mjs --host openverse-materials.fixture-plugins.com
+  morematerials.openverse-0.2.0.penteract-plugin.zip 10,930 B · files=6 · read ok problems=0 warnings=0
+```
+
+**Substep 2 (done 2026-12-08): in the release chain.** `tooling/chain.mjs` packs **six** archives and
+`tooling/archives.lock.json` records all six; `node tooling/chain.mjs` passed **4 of 4 steps in 51 s**, the install-test
+included, and the five archives already locked kept their digests. The new one is
+`morematerials.openverse-0.2.0.penteract-plugin.zip` **10,930 B** `e7a0032dec9a…`.
+
+**Substep 3 (done 2026-12-08): the editor journey, in a real browser.** `tests/openverse-plugin.spec.ts` builds the package
+from `provider.json`, spawns the store's relay shim on 8808, installs it through Discover in a clean profile, allows the
+host, searches “brick wall”, opens “Red brick wall”, imports. Passed in 38.4 s:
+
+```
+OPENVERSE_PHOTO row=plugin-morematerials.openverse-materials-f1baf089-4ea2-46cb-9373-26e75e829fe2 rows=1
+                albedo=323619 maps=0 file=242697B requests=1 blankCards=0
+```
+
+One request for the whole import — the photo itself, 242,697 B of JPEG on `live.staticflickr.com` — one palette row, no
+maps offered, no console error. The card carried the store's own credit (creator `Picdrome Public Domain Pictures`, tag
+`Openverse · CC0 1.0`) and the detail panel showed it too.
+
+**Acceptance:** met, with one clause not run. “Search brick wall, import one CC0 photo texture” holds; **“paint it” does
+not** — the journey imports, as PH12's and PH13's do, because painting is PH08's `Import & paint` path and already
+covered there. “The row's credit names the creator and the licence the API returned” holds on the card and in the detail;
+the palette row's own stored provenance names the host, title and digest, not the creator, so the creator is a card fact
+rather than a record field. “A CC-BY result never appears under the CC0 filter” is tested twice: `license=cc0` is sent on
+every search (measured: without it one page mixes `cc0, by, by-sa, by-nc-sa, by-nc-nd`), and `material()` refuses a record
+whose licence is not CC0 by name.
+**Still not claimed:** the relay is the local shim (PH07); the anonymous daily quota being spent is answered with the
+store's own sentence by a unit test, not by spending it; two pages of results and one record were read, so nothing claims
+every photograph is reachable; and a photo is not seamless, which the panel and the README say.
+**Depends on.** Nothing. **Blocked by.** Nothing.
+
+### PH17 — Pixabay (free key) *(built 2026-12-08; one clause open: a real key)*
+
+**Measured (2026-12-05).** `pixabay.com/api/?q=concrete&per_page=3` answers **400 “Invalid or missing API key”** without one;
+the API is documented and free, returning `largeImageURL`, `tags` and `user` per hit.
+
+**Measured again 2026-12-08, and one fact changed the shape.** The refusal is **plain text**, `text/plain`, 71 bytes:
+`[ERROR 400] Invalid or missing API key (https://pixabay.com/api/docs/).` — the same sentence for no key, a made-up key and
+an empty query, so the store checks the key before it looks at the query. And the answer carries **no
+`access-control-allow-origin` even with an `Origin` header**, so this store is **not CORS-open**: the relay is mandatory
+here, unlike Openverse, where it was only needed for the bytes.
+
+**Substep 1 (done 2026-12-08): the adapter, on PH15's model.** `providers/pixabay/` holds `adapter.ts`, `provider.json`
+(with the `key` block — `PIXABAY_API_KEY`, a 51-character disclosure and the tag `operator's key`), `relay.ts`, `package.ts`,
+a deterministic `icon.ts`, `dev.mjs` (port 8810, which prints “set” or “NOT SET” and never the value), `LICENCE.md`,
+`README.md`, `fixtures/TRANSPORT.md`, one fixture, 14 offline tests and 3 opt-in live tests. The key is read once, by
+`requireApiKey`, and the adapter is handed the value; it never sees the environment. One request per panel page
+(`per_page=24`, documented range 3–200), no facets, no maps, and the 1280 px `largeImageURL` is what imports while the
+640 px `webformatURL` is the card.
+
+**Substep 2 (done 2026-12-08): the second acceptance clause, proved live without a key.** Built the relay bundle, ran
+`providers/pixabay/dev.mjs` with no `PIXABAY_API_KEY`, and asked it for a search:
+
+```
+$ curl -H "Host: pixabay-materials.fixture-plugins.com" "http://127.0.0.1:8810/v1/search?q=concrete"
+503 {"error":"Pixabay needs a free API key and this relay was started without one: set PIXABAY_API_KEY on the relay and
+search again. Nothing was sent, so no quota was spent."}
+```
+
+A sentence naming the setting, a 503 rather than a raw 400, and nothing sent. The packed archive's own consent sentence
+carries the disclosure, checked by unzipping it: `"purpose": "Import one Pixabay photo as a flat texture; it has no normal
+or roughness map. Searches use the relay operator's free Pixabay key."` (130 characters, inside the editor's 140).
+
+**Substep 3 (done 2026-12-08): the chain packs seven.** `node tooling/chain.mjs` passed **4 of 4 steps in 61 s** and
+`morematerials.pixabay-0.2.0.penteract-plugin.zip` is **10,140 B** `4e15fc4b1717…`, the seventh entry in
+`tooling/archives.lock.json`; the six older archives kept their digests. Depot suite **156 passed | 17 skipped** (24 files), typecheck 0.
+
+**Acceptance:** half met. “A search without a key fails with a sentence naming the missing setting instead of a raw 400”
+holds, measured above. **“One import end to end with the key in exactly one place” does not** — there is no Pixabay key in
+this project, so the `hits` shape, `per_page=24` being accepted and the file sizes are **documented, not measured**. The one
+fixture in the depot that is not a real answer is `fixtures/search-concrete.json`, and it says so in its own `_note`.
+`live.test.ts` turns each assumption into a fact on the first run with `PIXABAY_LIVE=1` and a key, and that run is what
+closes this task.
+**Limits.** The licence forbids redistributing the images as stock, so the relay passes bytes through and must not become a
+library. The operator's key is every user's ceiling, which the consent sentence and the card tag both say.
+**Depends on.** PH15. **Blocked by.** A free Pixabay API key.
+
+### PH18 — Pexels (free key) *(built 2026-12-12; one clause open: a key)*
+
+**Status.** The adapter, relay, packer, icon, local shim, 10 adapter tests and 3 keyless-relay tests are in place, and the
+archive packs (`7,967 B`, `46ffc2cdedea…`). A relay without `PEXELS_API_KEY` answers 503 with a sentence and sends nothing.
+The live import is **not** measured: `pexels.com/api` says “New API key issuance is currently paused and cannot be
+requested”, so `fixtures/search-concrete.json` is the documented shape and says so. This task closes the day a person with
+an old key runs `PEXELS_LIVE=1 PEXELS_API_KEY=… npx vitest run --root . providers/pexels/live.test.ts` and imports once.
+
+**Measured (2026-12-05).** `api.pexels.com/v1/search?query=concrete` answers **401** without a key; the documented API
+returns `src.original` and `photographer` per photo.
+**Steps.** As PH17 with Pexels License copy and its `orientation`/`size` parameters mapped to the panel's own filters.
+**Acceptance.** One import end to end, the credit naming the photographer the API returned.
+
+**The terms check, done 2026-12-08: Pexels passes, and for the opposite reason to Unsplash (PH19).** Nothing in its API
+Guidelines or Terms requires hotlinking, and its help centre **asks for a cache**: “Implement your own cache of responses
+from the Pexels API. URLs to our content returned from the API should not change over the short term, so serving them from
+your own cache would allow you to use Pexels content without having to use up your quota. 24 hours is a good amount of time
+to cache responses for.” The Terms of Service §6 (last updated 2026-10-20) even say attribution is optional: “You do not need
+to credit Pexels or the contributor of Content when you use it, but it is certainly appreciated” — while the API guidelines
+still ask for a prominent link and “Photo by John Doe on Pexels”. So the depot's shape (relay holds the key, bytes stored,
+credit line on the card) is **allowed**, and the panel would credit the photographer the API returns.
+
+**What stops it is not a term but a door.** `pexels.com/api` now says, twice, on the page a new user lands on: **“New API key
+issuance is currently paused and cannot be requested.”** A key cannot be obtained by this project, or by the person reading
+this plan, so the one import the acceptance asks for cannot be measured. **Parked, not refused and not done.** Anyone who
+already holds a Pexels key can close it with PH17's live-test shape (`PEXELS_LIVE=1 PEXELS_API_KEY=…`); the alternative is a
+written request to `api@pexels.com`, which is Pexels' own route for “a plug-in for a program (ie. WordPress, Figma, etc.)”.
+
+**Limits.** Response shape still unverified without a key — the documented fields are quoted, not measured. The rate limit
+is **200 requests an hour and 20,000 a month**, and the cache the help centre asks for is a 24-hour one; neither is built,
+because a store with no key has no relay to protect.
+**Depends on.** PH15. **Blocked by.** Pexels' paused key issuance (a vendor blocker, not this plan's).
+
+### PH19 — Unsplash (free key) *(refused 2026-12-08: the API Terms require hotlinking for every use, and an import is a copy)*
+
+**Measured (2026-12-05).** `api.unsplash.com/search/photos?query=concrete` answers **401 “OAuth error: The access token is
+invalid”** without a key.
+
+**The terms check, done 2026-12-08** (the plan's own condition: “if it does [conflict], either serve only the hotlink-safe
+shape or refuse the store — do not cache and hope”). The key is **not** the problem. The API Guidelines allow exactly the
+model this depot chose for keys — “Your application's `Access Key` and `Secret Key` must remain confidential. This may
+require using a proxy if accessing the API client-side.” — and the Usage Guidelines go further: “If needed, build a proxy
+that signs requests on behalf of your users, allowing them to all share a single API key.” Model (a) would be fine.
+
+The conflict is the **image**. Two official sentences decide it:
+
+- API Guidelines, Technical §1: “All API uses must use the hotlinked image URLs returned by the API under the `photo.urls`
+  properties. This applies to all uses of the image and not just search results.”
+- API Terms §6: “you must directly use or embed the related image URLs returned by the API in your Developer Apps (generally
+  referred to as “hotlinking”) … Failure to do any of the foregoing in this Section 6 will constitute a material breach of
+  these API Terms.”
+
+This editor's import is a **copy, not a hotlink**: the relay fetches the bytes, the editor writes them into the project, and
+the material is drawn from that file with no reference to `images.unsplash.com` left. A card image fetched through the relay
+is the same act — a URL that is not the store's. So a compliant Unsplash row would have to embed the returned URL directly, on
+a host the editor must approve, and then refuse to import — a shelf whose only button cannot work, which is the Blendkit
+problem in a nicer dress (F41). **Refused.** The honest half — a browse-only row — is not built, because a card a person
+cannot import is a tease.
+
+**Acceptance:** a written verdict on caching — this block and **F43** in `docs/CAPABILITIES.md`, with both sentences quoted and
+dated. No import is claimed, because the store is refused.
+**Limits.** A refusal is a snapshot, and a *different shape* could admit it later: a panel that shows the hotlinked URL and
+says “this store does not import” would satisfy the terms and break a different rule of this plan (one shelf, one action).
+Nobody asked Unsplash for permission; this is a reading of its published terms, not a licence.
+**Depends on.** PH15. **Blocked by.** Nothing — the terms check is what PH15 could not answer.
+
+### PH20 — Refusals, second pass *(done 2026-12-08: four verdicts, re-probed, quoted)*
+
+**Measured (2026-12-05).** **Blendkit**: keyless `api/v1/search` answers 200 (3,254 “brick” materials) but
+`files[].fileType` is `blend` only — no image maps. **textures.com**: `/api` is a 404 HTML page and the library is a
+subscription. **OpenGameArt**: `/api/v1/assets` is a 404 and its 40,595 textures are CC0/CC-BY/CC-BY-SA/GPL mixed.
+**Sketchfab**: the Download API needs end-user OAuth and returns glTF.
+
+**Re-probed 2026-12-08, and two verdicts came out sharper.**
+
+| Store | What it answered today | Verdict |
+| --- | --- | --- |
+| Blendkit | `?q=brick&limit=2` → **301** to the trailing-slash path, then **200** JSON, `count: 10000`, **15 rows for `limit=2`** (the limit is ignored) and **255,714 B**; one asset's record holds exactly two files, `fileType: blend` and `thumbnail`, licence `royalty_free` | refused: cards possible, import impossible, licence not CC0 |
+| textures.com | `/api` → **404** `text/html`, **44,294 B** of app shell | refused: no API, and the library is a subscription |
+| OpenGameArt | `/api/v1/assets` → **404** `text/html`, **34,295 B** | refused: no JSON API; licences mixed |
+| Sketchfab | `/v3/models/{id}/download` → **401** `application/json`, **58 B**: `{"detail":"Authentication credentials were not provided."}`; models publish `glb`/`gltf`/`source`/`usdz` archives | refused: end-user OAuth, and meshes rather than maps |
+
+Blendkit is the interesting one: the first pass would have implied “an API, but blend files”, and today's probe shows the rows
+are rich enough for a whole shelf — thumbnails at four sizes, tags, a licence — and the import is still a Blender scene. A
+grid of cards that cannot be imported is worse than no store, so the verdict stands and is now precise.
+
+**Steps (done).** Each verdict is in `docs/CAPABILITIES.md` **F41** with the response quoted and dated, and each is named in
+the README's new refusal list. `providers/` contains no folder for any of them, so no adapter could start.
+**Acceptance:** four verdicts with quoted evidence, dated today and re-measurable; no adapter starts against a refused store —
+nothing to enforce, because none exists.
+**Limits.** A refusal is a snapshot — re-check before refusing the same store again later. And these four probes asked search
+and download endpoints only: a store's *site* may publish something an API does not, which is why Blendkit's rich rows were
+checked at the asset level rather than assumed.
+**Depends on.** Nothing. **Blocked by.** Nothing.
+
+### PH21 — The eight-source shelf *(done 2026-12-08: the cap is in the broker, the rail names the skipped)*
+
+**Measured.** ROADMAP §9 already fixes **at most 8 sources per shelf** for fan-out cost, and this survey names nine
+admissible stores beside the three live ones.
+**Goal.** Decide which stores are on by default and what the rail says at nine, **before** the eighth adapter lands.
+
+**Done 2026-12-08, in three parts.**
+
+1. **The cap is where the fan-out is.** `src/plugins/federation.ts` gains `FEDERATION_LIMITS.maxSources = 8` and a pure
+   `planFederatedSources(runs, max)` that splits the shelf into the first eight rows (asked, in shelf order) and the rest
+   (skipped). `runFederatedSearch` asks only the planned rows, emits each skipped row **before the first socket opens**, and
+   returns them after the answers — so a skipped store costs zero requests instead of a ninth. The old test that ran eight
+   sources through the real fetcher still sees eight requests at peak 8 in flight.
+2. **The rail says which stores were not asked, and why.** A skipped row is a real rail row with status `skipped`, the label
+   **not asked**, and one sentence naming every skipped store: *“One search asks at most 8 stores, so these 2 installed
+   stores were not asked: “3DTextures.me” and “cgbookcase”. Open one on its own row to search it.”* The row offers
+   **Ask only <store>**, which scopes the grid to that store and searches it, so the store is never unreachable — only
+   un-fused.
+3. **The default set is four, and it is chosen by a number.** Each store's `provider.json` was read for its facets:
+   ambientCG **3 params / 29 values**, Poly Haven **2 / 14**, 3DTextures.me **1 / 12**, TextureCan **1 / 11**, cgbookcase
+   **1 / 11**, Openverse **0**, Pixabay **0** (and a key). The default four are the four with the most facet values —
+   ambientCG, Poly Haven, 3DTextures.me and TextureCan — because facets are what make **All sources** a grid a person can
+   narrow rather than a list to scroll. cgbookcase ties TextureCan at 11, so it is the named runner-up. Openverse and Pixabay
+   are off by default: neither declares a facet, and Pixabay needs a key. The default is a recommendation, not a lock — a
+   fifth store is still inside the cap of eight.
+
+```
+$ npx.cmd vitest run tests/federation.test.ts        -> 14 passed (96 ms)
+$ npm.cmd run typecheck                              -> 0
+```
+
+**Acceptance:** with nine installed stores one query asks the first eight, in shelf order, and the rail names the ninth and
+says why — proved by the new `PH21: the eight-source shelf` cases: eight requests and eight askers for nine rows, the ninth
+outcome `skipped` with `“Store 8”` in its sentence and `“Store 7”` not, and a three-over case that lists all three in one
+sentence. **What is not proved:** the rail's new row was not looked at in a browser — no nine-store install exists on this
+machine — so its wording and layout are checked by typecheck and by reading the code, not by eye.
+**Limits.** The cap is a count, not a measurement of time: nobody has timed a nine-store shelf, because a nine-store shelf
+cannot be asked. A store hidden in the shelf list is not installed-but-skipped; it is out of `sources()` altogether.
+**Depends on.** PH16. **Blocked by.** Nothing.
 
 ## 4. What this plan deliberately does not do
 
