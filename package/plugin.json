@@ -6,9 +6,13 @@
   "version": "0.2.0",
   "summary": "Search Pexels Photos inside Penteract and use what you pick.",
   "author": {
-    "name": "Pexels Photos"
+    "name": "Penteract"
   },
   "license": "Pexels-License",
+  "homepage": "https://www.pexels.com",
+  "sources": [
+    "Pexels — https://www.pexels.com"
+  ],
   "icon": "icons/icon.png",
   "tags": [
     "ui",

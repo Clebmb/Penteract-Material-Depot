@@ -171,8 +171,12 @@ function buildManifest(
     name: checkText(provider.label, "The plugin name", 80),
     version: "0.2.0",
     summary: `Search ${provider.label} inside Penteract and use what you pick.`,
-    author: { name: provider.label },
+    // The plugin is Penteract's; the store is the source it reads. A NOTICE that named the store as the author read as
+    // if ambientCG owned this plugin, so the author is Penteract and `sources` names the store and its address.
+    author: { name: "Penteract" },
     license: provider.licence.id,
+    homepage: provider.homepage,
+    sources: [`${provider.source.label} — ${provider.homepage}`],
     icon: provider.source.icon ?? "icons/icon.png",
     // The editor canonicalises tags to its vocabulary order (`ui` before `utility`), so the generated file matches
     // what it would store — a diff between the two is a bug report otherwise.

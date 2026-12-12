@@ -11,7 +11,7 @@ import { generatePlugin, type ProviderFile } from "../src/generate.js";
 
 /**
  * These four readers belong to the **editor**, so this suite runs only where the editor is above the checkout. In the
- * plugin's own repository (where `src/` is Penteract's, not ours) it skips with a reason instead of failing on an import
+ * plugin's own clone (where `src/` belongs to Penteract's editor checkout rather than this repository) it skips with a reason instead of failing on an import
  * that was never there — the same rule `tooling/chain.mjs` follows for its install step.
  */
 const EDITOR = path.resolve(import.meta.dirname, "../../../../src/plugins");

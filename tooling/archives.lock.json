@@ -2,36 +2,36 @@
   "version": 1,
   "files": {
     "morematerials.3dtextures-0.2.0.penteract-plugin.zip": {
-      "size": 22493,
-      "sha256": "05488a2da88ce2f3f76de1ceb817c3010d6a76a0baf78d43b4bd5e8de8d19847"
+      "size": 22636,
+      "sha256": "805d60f29cbef667051cd2d04bee2006978bf09676460bff8d92f3e83da90204"
     },
     "morematerials.ambientcg-0.2.0.penteract-plugin.zip": {
-      "size": 11346,
-      "sha256": "5457dda2a0bf29f7e53f2bf6d0df48c9846968b8b4ed9249784b5649ab71cb7f"
+      "size": 11489,
+      "sha256": "d844f108baae6f03ddaf3e15d69308f5748076897d9aacb96f6c953b70efa601"
     },
     "morematerials.cgbookcase-0.2.0.penteract-plugin.zip": {
-      "size": 97045,
-      "sha256": "e98d0418330ffe3e4d76ec97f7d8087edf818cd79d3043815b3b7fe1f5a894bc"
+      "size": 97208,
+      "sha256": "45034b7e6e853f75bf38154dc7773159e38812304090c42e30ff2ee6d61a725d"
     },
     "morematerials.openverse-0.2.0.penteract-plugin.zip": {
-      "size": 10994,
-      "sha256": "1f7f2e015e6ee18720b833b0a367087dec1cda1ebe9df3f5aba897d0b207e66a"
+      "size": 11143,
+      "sha256": "d5ecb63eeb0267b4afbdb42960343cb47855f7afb16627228f61eea23caea6ec"
     },
     "morematerials.pexels-0.2.0.penteract-plugin.zip": {
-      "size": 7967,
-      "sha256": "46ffc2cdedea75211bec45dd46450b6bb935d9601f7b6302013ecee51b242809"
+      "size": 8120,
+      "sha256": "ce28cb4c78915607d2c4588bea4e3e4166276aed5c2bfe8c01e9c8672a25a969"
     },
     "morematerials.pixabay-0.2.0.penteract-plugin.zip": {
-      "size": 10204,
-      "sha256": "e1a76b243563a1d98cc62bd77a68601f05d53cb177204a31e52afbe499730299"
+      "size": 10345,
+      "sha256": "dfb87056f4739b25ab134ca567bee0ef76aadabc6320d9f7cd74c9b222b48d5a"
     },
     "morematerials.polyhaven-0.2.0.penteract-plugin.zip": {
-      "size": 13270,
-      "sha256": "cb10c0ea5b7baaad7f31a88505b93f1cb829e2380dd09ff522779a1480403882"
+      "size": 13413,
+      "sha256": "08caa468cc7b095c268fd401f60e71adb3de7db73552d1911f695452255d0dfa"
     },
     "morematerials.texturecan-0.2.0.penteract-plugin.zip": {
-      "size": 109356,
-      "sha256": "2ab626b3b05292fd472b6fa3049411f3bf0ef219c2e2b1af421ae3fd90f40eb5"
+      "size": 109519,
+      "sha256": "1bb6c22e2cdb999c7e55874522c5daf0ec9da9a5cabea4f6c3739008c74b38d7"
     }
   }
 }

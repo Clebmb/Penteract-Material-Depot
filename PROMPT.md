@@ -338,9 +338,9 @@ a decimal 0.25–64, so a store need not paint every asset at one scale.
 - Fetch server-side (the catalogue job) at a polite rate: one request per second, `Retry-After` honoured,
   exponential backoff, a descriptive `User-Agent` on the job (the *plugin* cannot set one — the editor's fetcher
   owns headers, and that is a deliberate limit).
-- Naming the store in the product name (“AmbientCG Materials”) is fine, but do not use ambientCG's logo, do not
-  imply endorsement, and say plainly in the README, the plugin summary and the panel that AmbientCG Materials is
-  unofficial and unaffiliated.
+- Naming the store in the product name (“AmbientCG Materials”) is fine, but do not use ambientCG's logo and do not
+  imply that ambientCG makes or endorses the plugin. Say plainly in the README, the plugin summary and the panel that
+  the plugin is Penteract's, and that ambientCG is the source of the materials.
 - No telemetry. Search queries go to your catalogue/relay; if you run a relay, its privacy statement must say
   that queries are logged or not, in one sentence a user can read.
 - **Access is a licence question, not a scraping question.** A store enters only if its terms allow the planned

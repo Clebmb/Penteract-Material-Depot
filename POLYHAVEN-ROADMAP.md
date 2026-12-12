@@ -358,7 +358,7 @@ two decimals; `rawOf` and `cardOf` carry it; `framework/src/types.ts` adds it to
 `search.fields.tileUnits` in every service descriptor; and `recordOf` keeps it in the catalogue snapshot, which was rebuilt
 on 2026-12-09 (517 materials carry a scale) and answers `Carpet016` at **1.7**. The relay merges the same number into its
 live detail answer, so a card keeps its scale when it is opened, and every archive was rebuilt with the field mapped
-(ambientCG 11,346 B). A browser test installs that archive and imports `Carpet016` through the real snapshot and relay:
+(ambientCG 11,489 B after the manifest named Penteract as author and the store as source). A browser test installs that archive and imports `Carpet016` through the real snapshot and relay:
 `CARPET_SCALE name=Carpet 016 tileUnits=1.7`. Measured:
 `Carpet016` 170 → **1.7**, `Tiles105` 100 → **1**, a row with no size → no card value (the descriptor's 4 stays), and
 20 cm → no card value instead of a clamp. A browser import through the real panel stored **1.7**, not 2. Evidence in
@@ -873,7 +873,7 @@ library. The operator's key is every user's ceiling, which the consent sentence 
 ### PH18 — Pexels (free key) *(built 2026-12-12; one clause open: a key)*
 
 **Status.** The adapter, relay, packer, icon, local shim, 10 adapter tests and 3 keyless-relay tests are in place, and the
-archive packs (`7,967 B`, `46ffc2cdedea…`). A relay without `PEXELS_API_KEY` answers 503 with a sentence and sends nothing.
+archive packs (`8,120 B`, `ce28cb4c7891…`). A relay without `PEXELS_API_KEY` answers 503 with a sentence and sends nothing.
 The live import is **not** measured: `pexels.com/api` says “New API key issuance is currently paused and cannot be
 requested”, so `fixtures/search-concrete.json` is the documented shape and says so. This task closes the day a person with
 an old key runs `PEXELS_LIVE=1 PEXELS_API_KEY=… npx vitest run --root . providers/pexels/live.test.ts` and imports once.

@@ -1,7 +1,8 @@
 # The framework contract
 
 FX02 of [ROADMAP.md](../ROADMAP.md). This is the page a second store's adapter author implements against; it is a
-claim until FX05's contract tests enforce it. Everything below that is a *measurement* cites
+claim until FX05's contract tests enforce it. The framework is part of the Material Depot, the official Penteract plugin:
+the depot owns `framework/`, `relay/` and `providers/`, and each store is a source it reads, not a plugin of its own. Everything below that is a *measurement* cites
 [docs/EVIDENCE.md](EVIDENCE.md) or [docs/CAPABILITIES.md](CAPABILITIES.md).
 
 ## 1. The decision, in one paragraph

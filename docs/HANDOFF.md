@@ -4,12 +4,17 @@ Where this project stands, for whoever picks it up next. Every claim below names
 
 **Last updated:** 2026-12-12.
 
+The Material Depot is the **official Penteract plugin** for material and sky sources. Its manifest now says so: the author
+is **Penteract**, and each store is named on a `Sources:` line in the generated `NOTICE.txt`. `framework/src/generate.ts`
+writes both, and the editor's packager prints the line (`src/plugins/package.ts`, additive: an older editor omits it). The
+ambientCG archive is **11,489 B**, 9 entries, `d844f108baae…`; the Pexels archive is **8,120 B**, `ce28cb4c7891…`.
+
 **2026-12-12 — Pexels built, both keyless relays pinned by tests, and the depot installed beside the two tool plugins.**
 PH18's code is finished even though its key is not available: `providers/pexels/` has an adapter (search, one photo by id,
 `src.large2x` file, `src.medium` card, photographer credited), a relay that reads `PEXELS_API_KEY` once, a packer, a
 generated camera icon, a local shim, and 10 adapter tests; `providers/pexels/relay.test.ts` and a new
 `providers/pixabay/relay.test.ts` prove the missing-key answer (503, one sentence naming the variable, nothing sent) for
-search, detail and health — **30 passed, 5 skipped**. The archive is **7,967 B**, 6 entries, `46ffc2cdedea…`, and
+search, detail and health — **30 passed, 5 skipped**. The archive is **8,120 B**, 6 entries, `ce28cb4c7891…`, and
 `archives.lock.json` holds eight. PH07's code side is `tooling/deploy-check.mjs`: it exits 1 while any `.example` host
 remains and prints the five steps and the four placeholder lines. **Installed proof:** `tests/material-depot-install.spec.ts`
 installs the depot archive, Physics Playground and GMod Convergence into a clean profile, reloads, and reads the stored

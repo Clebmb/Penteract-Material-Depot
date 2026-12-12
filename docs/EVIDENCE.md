@@ -3247,10 +3247,26 @@ $ npx.cmd vitest run --root . providers/pexels providers/pixabay
        Tests  30 passed | 5 skipped (35)
 ```
 
-**The archive.** `morematerials.pexels-0.2.0.penteract-plugin.zip` is **7,967 B**, **6 entries** (`NOTICE.txt`,
-`icons/icon.png` 4,720 B, `panels/materials.json`, `plugin.json`, `services/materials.json`, `slots/materials.json`) and
-7,291 B of content, digest `46ffc2cdedea…`; `tooling/archives.lock.json` now holds **eight** archives. The chain packs it
+**The archive.** `morematerials.pexels-0.2.0.penteract-plugin.zip` is **8,120 B**, **6 entries** (`NOTICE.txt`,
+`icons/icon.png` 4,720 B, `panels/materials.json`, `plugin.json`, `services/materials.json`, `slots/materials.json`),
+digest `ce28cb4c7891…`; `tooling/archives.lock.json` now holds **eight** archives. It grew from 7,967 B on 2026-12-12 when
+the manifest began naming Penteract as the author and the store as the source, and the NOTICE began printing that line. The chain packs it
 after the other seven.
+
+**The author and the source are two different names now.** The generated manifest said `Author: AmbientCG Materials`, so
+the archive's `NOTICE.txt` read as if the store owned the plugin. `framework/src/generate.ts` now writes
+`author: { name: "Penteract" }`, `homepage` and `sources: ["ambientCG — https://ambientcg.com"]`; the editor's
+`noticeText` prints a `Sources:` line from the manifest's `sources` key (kept as an unknown field, so an older editor just
+omits it). Read back out of the repacked archive:
+
+```
+AmbientCG Materials — Penteract plugin morematerials.ambientcg@0.2.0
+Author: Penteract
+Sources: ambientCG — https://ambientcg.com
+```
+
+The ambientCG archive is therefore **11,489 B** (`d844f108baae…`), **9 entries**, 143 B more than the 11,346 B build it
+replaced; every store's archive grew by the same manifest line.
 
 **Deploy check (PH07's code side).** `node tooling/deploy-check.mjs` exits **1** and prints the four placeholder lines in
 `relay/wrangler.toml` and all eight placeholder hosts, then the five steps a person with a Cloudflare account takes. It is

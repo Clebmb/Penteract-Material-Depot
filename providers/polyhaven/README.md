@@ -1,6 +1,6 @@
 # Poly Haven Materials — the second store
 
-The proof that this plugin project is a framework and not one store's script. Everything here is a provider: a
+The proof that the depot is a framework and not one store's script. Everything here is a provider: a
 `provider.json`, an adapter, an icon, a packaging entry point and one relay entry. Nothing in `framework/`, `relay/` or the
 editor knows this store's name, and `tests/polyhaven-second-store.spec.ts` shows both stores installed side by side.
 

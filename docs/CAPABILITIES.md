@@ -411,7 +411,7 @@ snapshots were rebuilt on 2026-12-09, `catalogue:diff` showed 517 assets differ 
 with `fixture-digests.mjs --update`. The relay merges the catalogue's scale into its **live detail** answer
 (`relay/src/index.ts`), because the store's v3 detail has none and the panel opens detail before importing; search and
 detail both answer `Carpet016` at 1.7 over HTTP. Every descriptor now maps the field, so all seven archives grew by 64 B
-(ambientCG **11,346 B**) and `archives.lock.json` was accepted after the digest check. The full chain then passed 4 of 4
+(ambientCG **11,489 B**, after the manifest began naming Penteract as the author and the store as the source) and `archives.lock.json` was accepted after the digest check. The full chain then passed 4 of 4
 steps in 56 s, installing that archive in the real editor. A browser test then imported `Carpet016` through that archive, the real snapshot and
 the relay's search → detail: `CARPET_SCALE name=Carpet 016 tileUnits=1.7` (**3 passed, 3.1 min** for the file, which also
 keeps `Bricks113A` at 4 — it publishes no size — and eight refusal sentences). Poly Haven still publishes no physical size, and “ca.” is the store's own word, so the
@@ -423,7 +423,7 @@ header, serves `src.large2x` and draws the 350 px `src.medium`, and credits the 
 `providers/pexels/relay.ts` reads `PEXELS_API_KEY` once and answers **503** with “Pexels needs a free API key and this relay
 was started without one: set PEXELS_API_KEY on the relay and search again. Nothing was sent, so no quota was spent.” —
 proved by `relay.test.ts` for search, detail and health, with no request made. 30 tests pass (5 live tests skip without a
-key). The archive is **7,967 B**, 6 entries. **What is not measured:** any real answer from Pexels, because no key can be
+key). The archive is **8,120 B**, 6 entries. **What is not measured:** any real answer from Pexels, because no key can be
 issued; `fixtures/search-concrete.json` says so in its own `_note`, and `live.test.ts` turns each documented field into a
 measured one on the first key.
 
