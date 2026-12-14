@@ -107,6 +107,12 @@ The browser specs live in Penteract's tree (`tests/ambientcg-*.spec.ts`), becaus
 
 The panel states these limits, so a refusal is a sentence and a number, not a surprise.
 
+## Docs
+
+- [ROADMAP.md](ROADMAP.md) is the depot's own roadmap: the stores, the relay and the tooling, phase by phase.
+- [POLYHAVEN-ROADMAP.md](POLYHAVEN-ROADMAP.md) covers the Poly Haven store in detail.
+- [ASSETS.md](ASSETS.md) holds each store's licence, its credit line and its admission verdict.
+
 ## Privacy
 
 A search sends your words to your relay. Opening a card sends its id. An import sends the same id for the one image. That
