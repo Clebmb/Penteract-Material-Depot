@@ -1,5 +1,6 @@
 # Penteract Material Depot
-This is the official Penteract materials and texture depot plugin, part of Penteract, the voxel world editor.
+
+This is the official Penteract materials and texture depot plugin. It is part of Penteract, the voxel world editor.
 
 The depot adds **Get More Materials** and **Get More Skyboxes** to the editor. Each button opens a shelf of stores. Pick a
 material and it becomes a palette row you can paint with. Pick a sky and it becomes the sky your world renders. With two or
@@ -30,24 +31,24 @@ Each store is its own plugin with its own host, its own consent sheet and its ow
 
 Install each further store the same way.
 
-## What it needs from you
+## The relay
 
-The plugin is the part inside Penteract. The stores are reached through a small relay that you run: one Cloudflare Worker.
+The plugin is the part inside Penteract. The stores are reached through a small relay: one Cloudflare Worker.
 
 **Cloudflare hosts.** The editor binds one panel to one host. So the depot needs two host names for the one Worker:
 
 - one for materials, for example `ambientcg-materials.example.org`
 - one for skyboxes, for example `ambientcg-skyboxes.example.org`
 
-Set the two names in `relay/wrangler.toml`, pack again with the same names, and deploy. `node tooling/deploy-check.mjs`
+The two names go in `relay/wrangler.toml`, and the pack runs with the same names. `node tooling/deploy-check.mjs`
 lists every placeholder still in the files and the five steps in order. It exits 1 until no placeholder remains.
 
 Without a deployed relay, the plugin installs and lists, but a search has nowhere to go. The panel says the host is not
 allowed yet, or that it cannot be reached. Nothing fails silently.
 
-**Pixabay key.** Pixabay needs a free key. Put it on the relay with `npx wrangler secret put PIXABAY_API_KEY`. Without
-it the relay answers **503** and the panel shows one sentence: set `PIXABAY_API_KEY` on the relay and search again. Nothing
-is sent, so no quota is spent.
+**Pixabay key.** Pixabay needs a free key, held by the relay as `PIXABAY_API_KEY`:
+`npx wrangler secret put PIXABAY_API_KEY`. Without it the relay answers **503** and the panel shows one sentence
+saying the key is missing. Nothing is sent, so no quota is spent.
 
 **Pexels key.** Pexels works the same way, with `PEXELS_API_KEY`. Pexels has paused new keys, so this store is built and
 packed but its import is not measured. An old key works today; `api@pexels.com` is the other route.
@@ -97,7 +98,7 @@ node tooling/deploy-check.mjs   # what a deployment still needs
 
 The browser specs live in Penteract's tree (`tests/ambientcg-*.spec.ts`), because they drive a running editor.
 
-## Limits you will see
+## Limits
 
 - **24 results a page.** **More** loads the next page.
 - **12 choices per filter.** The store's own facets narrow the search.
@@ -115,12 +116,12 @@ The panel states these limits, so a refusal is a sentence and a number, not a su
 
 ## Planned features
 
-The roadmap holds 16 tasks and **all 16 are done (100%)**. What remains is small and named.
+The roadmap holds 16 tasks and all 16 are done (100 %).
 
-- **The relay's publish.** The Worker and its catalogues are built and checked here. It needs a Cloudflare account and two real host names, one for materials and one for skyboxes. Until then a search has nowhere to go.
-- **Pixabay and Pexels.** Both stores read and import once their keys are on the relay. Pixabay needs a free key. Pexels has paused new keys, so its import is built but not measured.
+- **The relay's publish.** The Worker and its catalogues are built and checked here. A search reaches a store through a deployed relay with two host names, one for materials and one for skyboxes.
+- **Pixabay and Pexels.** Both stores read and import through API keys held by the relay. Pexels has paused new keys, so its import is packed but not measured.
 - **Per-asset scale.** Neither store publishes a physical size, so a per-asset tile size would be invented. The set's own scale holds until a store publishes one.
-- **Import & paint with no selection.** The button falls back to a plain import when the selection is gone, and says so.
+- **Import and paint with no selection.** The button falls back to a plain import when the selection is gone, and says so.
 
 ## Privacy
 
