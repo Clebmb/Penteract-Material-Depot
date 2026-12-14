@@ -113,6 +113,15 @@ The panel states these limits, so a refusal is a sentence and a number, not a su
 - [POLYHAVEN-ROADMAP.md](POLYHAVEN-ROADMAP.md) covers the Poly Haven store in detail.
 - [ASSETS.md](ASSETS.md) holds each store's licence, its credit line and its admission verdict.
 
+## Planned features
+
+The roadmap holds 16 tasks and **all 16 are done (100%)**. What remains is small and named.
+
+- **The relay's publish.** The Worker and its catalogues are built and checked here. It needs a Cloudflare account and two real host names, one for materials and one for skyboxes. Until then a search has nowhere to go.
+- **Pixabay and Pexels.** Both stores read and import once their keys are on the relay. Pixabay needs a free key. Pexels has paused new keys, so its import is built but not measured.
+- **Per-asset scale.** Neither store publishes a physical size, so a per-asset tile size would be invented. The set's own scale holds until a store publishes one.
+- **Import & paint with no selection.** The button falls back to a plain import when the selection is gone, and says so.
+
 ## Privacy
 
 A search sends your words to your relay. Opening a card sends its id. An import sends the same id for the one image. That
